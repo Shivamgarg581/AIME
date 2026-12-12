@@ -1,0 +1,7 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+:root { color-scheme: dark; --tg-safe-top: env(safe-area-inset-top, 0px); --tg-safe-bottom: env(safe-area-inset-bottom, 0px); }
+body { background:#05060a; color:#eef0ff; font-family:Inter,system-ui,sans-serif; }
+.glass { background:rgba(18,22,42,.72); border:1px solid rgba(124,92,255,.22); backdrop-filter:blur(14px); }
+.grad-text { background:linear-gradient(92deg,#7c5cff,#38b6ff,#2ee6a8); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.grad-btn { background:linear-gradient(92deg,#7c5cff,#38b6ff); }
+@media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
