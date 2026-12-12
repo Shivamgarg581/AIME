@@ -49,11 +49,11 @@ export async function sendTelegramWelcome(chatId: number, startParam?: string) {
     "",
     "👇 Tap <b>Open AIME</b> to start",
   ].join("\n");
-  const res = await fetch(`https://api.telegram.org/bot${env.telegramBotToken}/sendPhoto`, {
+  const res = await fetch(`https://api.telegram.org/bot${env.telegramBotToken}/sendAnimation`, {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({
       chat_id: chatId,
-      photo: env.appUrl + "/designer/aime-coin.png",
+      animation: env.appUrl + "/designer/aime-welcome.mp4",
       caption,
       parse_mode: "HTML",
       reply_markup: keyboard(startParam),
