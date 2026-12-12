@@ -6,10 +6,11 @@ backed by Supabase PostgreSQL. Points first; **no mainnet token, no
 guaranteed earnings, no fake statistics, no simulated ad rewards in
 production.**
 
-> Designer note: no designer HTML files were found in the workspace when this
-> repo was built, so the Obsidian Dark identity from the existing AIME app
-> was preserved. Drop designer files in and restyle components to match —
-> functionality is separated from presentation.
+Live: https://aimecrypto.vercel.app
+Mini App: https://t.me/OfficialAimeBot/app
+
+> Designer UI integrated exactly as provided (21 screens) and wired to
+> real functionality.
 
 ## Stack
 Next.js 14 (App Router) · TypeScript · Tailwind CSS · Supabase (Postgres,
@@ -29,18 +30,7 @@ Vitest. Solana preparation is devnet-only.
 ## Quick start (no credentials)
 ```bash
 npm install
-npm run dev        # website + Mini App UI; account features show honest setup states
-npm test           # unit tests
+npm run dev
+npm test
 npm run typecheck
 npm run build
-```
-
-## Go live (needs Shivam's credentials)
-1. Create Supabase project, run migrations + seed → `docs/SETUP.md`
-2. Create Telegram bot via @BotFather, set Mini App + webhook → `docs/TELEGRAM.md`
-3. Fill `.env.local` from `.env.example`
-4. Deploy on Vercel → `docs/DEPLOYMENT.md`
-5. Connect Monetag/AdsGram when accounts exist → `docs/ADS.md`
-
-See `docs/FEATURE_REPORT.md` for exactly what is implemented+tested vs
-credential-required vs future phase.
