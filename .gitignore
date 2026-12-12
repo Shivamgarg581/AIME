@@ -5,3 +5,10 @@ node_modules/
 *.log
 .DS_Store
 tsconfig.tsbuildinfo
+
+# Solana token secrets — NEVER commit
+keys/
+*-keypair.json
+owner-keypair.json
+fee-payer-keypair.json
+token-deployment-secrets.json
