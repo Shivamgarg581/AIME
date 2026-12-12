@@ -34,3 +34,5 @@ npm run dev
 npm test
 npm run typecheck
 npm run build
+
+AIME Monetag ads live
