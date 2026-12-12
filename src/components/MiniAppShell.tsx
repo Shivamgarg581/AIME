@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import TelegramInit from "./TelegramInit";
+import { MonetagInAppInterstitial } from "./AdReward";
 
 /**
  * Designer Mini App shell — header + bottom navigation applied exactly as in
@@ -76,6 +77,7 @@ export default function MiniAppShell({ children }: { children: React.ReactNode }
       </div>
     </header>
     <TelegramInit />
+    <MonetagInAppInterstitial />
     <main className="flex-1 px-page-margin pt-gutter-lg pb-24 flex flex-col gap-gutter-lg">{children}</main>
     {/* Shared Bottom Navigation (designer) */}
     <nav aria-label="Primary navigation" className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30 bg-dark-surface-container-lowest border-t border-dark-outline-variant px-gutter-sm py-gutter-sm"

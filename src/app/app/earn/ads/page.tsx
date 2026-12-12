@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useApi } from "@/components/ui";
-import { launchRewardedAd } from "@/components/AdReward";
+import { launchRewardedAd, launchMonetagRewarded } from "@/components/AdReward";
 import { fmt, timeAgo, DesignerState } from "@/components/earn/designer";
 
 /**
@@ -33,11 +33,12 @@ export default function AdCenter() {
   const cooldownUntil = api.data.nextAvailableAt ? new Date(api.data.nextAvailableAt).getTime() : 0;
   const inCooldown = cooldownUntil > Date.now();
 
-  const openAd = async (provider: any) => {
+  const openAd = async (provider: any, format: "interstitial" | "popup" = "interstitial") => {
     if (!provider?.available) return;
     setModal({ provider, phase: "loading", message: "Loading sponsored ad…" });
     try {
-      await launchRewardedAd(provider.id);
+      if (provider.id === "monetag") await launchMonetagRewarded(format);
+      else await launchRewardedAd(provider.id);
       setModal({ provider, phase: "waiting", message: "Ad finished. Waiting for provider verification…" });
       // Poll real status until the verified postback credits (or ~60s).
       const before = api.data.todayCount;
@@ -150,10 +151,16 @@ export default function AdCenter() {
               </div>
             </div>
             {monetag?.available ? (
-              <button type="button" disabled={watchDisabled(monetag)} onClick={() => openAd(monetag)}
-                className={`px-gutter-lg py-gutter-xs rounded-full bg-dark-surface-container-high border border-dark-outline-variant ${watchDisabled(monetag) ? "opacity-40" : ""}`}>
-                <span className="font-label text-label-md">Watch</span>
-              </button>
+              <span className="flex flex-col gap-gutter-xs shrink-0">
+                <button type="button" disabled={watchDisabled(monetag)} onClick={() => openAd(monetag)}
+                  className={`px-gutter-lg py-gutter-xs rounded-full bg-dark-surface-container-high border border-dark-outline-variant ${watchDisabled(monetag) ? "opacity-40" : ""}`}>
+                  <span className="font-label text-label-md">Watch</span>
+                </button>
+                <button type="button" disabled={watchDisabled(monetag)} onClick={() => openAd(monetag, "popup")}
+                  className={`px-gutter-lg py-gutter-xs rounded-full bg-dark-surface-container-high border border-dark-outline-variant ${watchDisabled(monetag) ? "opacity-40" : ""}`}>
+                  <span className="font-label text-label-md">Popup</span>
+                </button>
+              </span>
             ) : (
               <span className="px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container-high text-dark-on-surface-variant">
                 <span className="font-label text-label-sm">Unavailable</span>

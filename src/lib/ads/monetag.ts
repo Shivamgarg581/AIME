@@ -85,6 +85,10 @@ export function parseMonetagPostback(params: URLSearchParams): MonetagPostback {
     estimatedPriceUsd: Number.isFinite(price) && price > 0 ? price : 0,
     // Credit only paid events. Impression or click may arrive first; both
     // carry the same ymid and the RPC credits at most once per ymid.
-    creditable: rewardEventType === "valued" && (eventType === "impression" || eventType === "click") && parsed !== null,
+    // In-App Interstitial is non-rewarded (revenue only): its postbacks
+    // (request_var carries the inApp marker, no ymid sent by our client)
+    // must never credit points.
+    creditable: rewardEventType === "valued" && (eventType === "impression" || eventType === "click") && parsed !== null
+      && !/in_?app/i.test(params.get("request_var") ?? ""),
   };
 }

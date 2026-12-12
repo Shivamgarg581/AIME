@@ -6,7 +6,7 @@ configured **and** its `ad_providers` row + rewarded `ad_placements` row are
 active in the database; otherwise the UI says so and **no reward is
 simulated** (`AIME_DEV_MOCK_ADS` is dev-only and hard-off in production).
 
-## Monetag (Telegram Mini App rewarded interstitial) — zone 12477738
+## Monetag (Telegram Mini App: rewarded interstitial + rewarded popup + in-app interstitial) — zone 12477738
 
 Implemented per Monetag's official docs
 (https://docs.monetag.com/docs/ad-integration/rewarded-interstitial/,
@@ -26,6 +26,18 @@ https://docs.monetag.com/docs/postbacks/macroses/):
    ```
    The frontend result is UI-only; points credit **only** from the server
    postback below.
+   - **Rewarded Popup** — second button in the Monetag card on
+     `/app/earn/ads`. Per Monetag docs it supports the same attribution in
+     object form (the `show_12477738('pop')` shorthand cannot carry ymid):
+     `show_12477738({ type: 'pop', ymid, requestVar: 'rewarded_popup' })`.
+     Same postback, same valued-only 15-point credit, same caps/cooldown.
+   - **In-App Interstitial** (non-rewarded, revenue only) — auto-started
+     once per session inside the Mini App shell only (not onboarding,
+     website, admin or advertiser):
+     `show_12477738({ type: 'inApp', inAppSettings: { frequency: 2,
+     capping: 0.1, interval: 30, timeout: 5, everyPage: false } })`.
+     No ymid is passed and the postback parser refuses in-app events, so
+     these ads never credit points.
 3. **Postback** — Monetag sends a **GET** to the URL configured in its
    dashboard, macros substituted. Monetag does **not** HMAC-sign postbacks;
    authentication is the `secret` token embedded in that URL (stored only in

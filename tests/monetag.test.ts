@@ -80,3 +80,14 @@ describe("monetag postback parsing", () => {
     expect(pb.creditable).toBe(true);
   });
 });
+
+describe("monetag formats", () => {
+  it("credits valued rewarded-popup postbacks (request_var rewarded_popup)", () => {
+    const pb = parseMonetagPostback(params({ request_var: "12477738_rewarded_popup" }));
+    expect(pb.creditable).toBe(true);
+  });
+  it("never credits in-app interstitial postbacks (non-rewarded)", () => {
+    expect(parseMonetagPostback(params({ request_var: "inApp" })).creditable).toBe(false);
+    expect(parseMonetagPostback(params({ ymid: "", request_var: "" })).creditable).toBe(false);
+  });
+});
