@@ -17,7 +17,7 @@ function keyboard(startParam?: string) {
       ],
       [
         { text: "👥 Invite Friends", url: miniAppLink("referrals") },
-        { text: "🪂 Airdrop", url: miniAppLink("airdrop") },
+        { text: "🎁 Rewards", url: miniAppLink("rewards") },
       ],
     ],
   };
@@ -72,7 +72,7 @@ export const BOT_COMMANDS: Record<string, string> = {
   "/start": "💎 <b>Welcome to AIME!</b>\n\nEarn genuine points from tasks, games, ads and referrals.\n\n<i>Points are not cryptocurrency yet; future rewards depend on real settled revenue and published rules. No guaranteed earnings.</i>",
   "/earn": "🎯 <b>Earn today</b>\n\nOpen AIME → Earn for daily check-in, tasks, quizzes and rewarded ads.",
   "/play": "🎮 <b>Play & earn</b>\n\nOpen AIME → Play for 15 games, including Cyber Runner. Beat your best score!",
-  "/airdrop": "🪂 <b>Airdrop</b>\n\nOpen AIME → Airdrop for season status, eligibility and your estimate. Estimates are not guarantees and no token price exists yet.",
+  "/rewards": "🎁 <b>Rewards</b>\n\nOpen AIME → Rewards for season status, eligibility and your estimate. Estimates are not guarantees and no token price exists yet.",
   "/invite": "👥 <b>Invite friends</b>\n\nOpen AIME → Profile → Referrals for your personal invite link and QR code. Earn when friends stay active.",
   "/help": "🆘 <b>AIME help</b>\n\nPoints come from verified activity only. Never share your seed phrase, private key or OTP with anyone claiming to be AIME. Support is inside the app: Profile → Help.",
 };
