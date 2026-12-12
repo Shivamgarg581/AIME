@@ -203,6 +203,16 @@ async function main() {
     return;
   }
 
+  // Refresh blockhash + re-simulate Tx1 immediately before broadcast so a
+  // stale simulation blockhash can never be sent.
+  tx1.recentBlockhash = (await connection.getLatestBlockhash()).blockhash;
+  tx1.sign(feePayer, mint, owner);
+  const sim1 = await connection.simulateTransaction(tx1);
+  if (sim1.value.err) {
+    console.error("Tx1 re-simulation FAILED:", JSON.stringify(sim1.value.err));
+    console.error((sim1.value.logs ?? []).join("\n"));
+    process.exit(1);
+  }
   console.log("\nBroadcasting Tx1...");
   const sig1 = await sendAndConfirmTransaction(connection, tx1, [feePayer, mint, owner]);
   console.log(`Tx1 confirmed: https://explorer.solana.com/tx/${sig1}`);

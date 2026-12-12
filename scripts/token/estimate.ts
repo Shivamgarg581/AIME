@@ -18,11 +18,11 @@ async function main() {
   const genesis = await connection.getGenesisHash();
   console.log(`RPC: ${TOKEN_CONFIG.rpcUrl}`);
   console.log(`Genesis hash: ${genesis}`);
-  console.log(
-    genesis === MAINNET_GENESIS_HASH
-      ? "Network verified: Solana MAINNET"
-      : "WARNING: not mainnet genesis hash",
-  );
+  if (genesis !== MAINNET_GENESIS_HASH) {
+    console.error("REFUSED: RPC is not mainnet; estimate would not be exact.");
+    process.exit(1);
+  }
+  console.log("Network verified: Solana MAINNET");
 
   // Metadata size depends only on name/symbol/URI lengths, so placeholder
   // pubkeys give the exact byte count for the real mint/owner.

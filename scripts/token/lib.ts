@@ -33,7 +33,11 @@ export function loadKeypair(path: string): Keypair {
     );
   }
   const raw = JSON.parse(readFileSync(path, "utf8")) as number[];
-  if (!Array.isArray(raw) || raw.length !== 64) {
+  if (
+    !Array.isArray(raw) ||
+    raw.length !== 64 ||
+    !raw.every((b) => Number.isInteger(b) && b >= 0 && b <= 255)
+  ) {
     throw new Error(`Invalid keypair file: ${path}`);
   }
   return Keypair.fromSecretKey(Uint8Array.from(raw));
