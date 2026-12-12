@@ -1,29 +1,31 @@
 import { NextResponse } from "next/server";
 import { Connection, PublicKey } from "@solana/web3.js";
+import { AIME_TOKEN, MAINNET_GENESIS_HASH, aimeFundingAddress } from "@/lib/token-config";
 export const dynamic = "force-dynamic";
 
 /**
  * Public AIME deployment sponsorship status. Read-only.
- * Receiving address comes ONLY from NEXT_PUBLIC_AIME_FUNDING_ADDRESS
- * (owner's public address, set by the owner). Empty/invalid = honest
- * "coming soon", never an invented address. Balance is read live from
+ * Receiving address is the owner's public address from
+ * src/lib/token-config.ts, overridable via NEXT_PUBLIC_AIME_FUNDING_ADDRESS.
+ * Invalid env value falls back to "coming soon", never an invented
+ * address. Balance is read live from
  * Solana mainnet RPC server-side; on RPC failure balance is null
  * (unknown), never faked.
  * A sponsor contribution is voluntary sponsorship of the one-time
  * deployment cost only: it gives NO ownership, control, mint/freeze/
  * metadata authority, and NO token return is promised.
  */
-const TARGET_LAMPORTS = 5_000_000; // 0.005 SOL funding target
+const TARGET_LAMPORTS = AIME_TOKEN.fundingTargetLamports; // 0.005 SOL
 const COST_LAMPORTS = {
-  mintRent: 1_295_225,
-  treasuryAtaRent: 767_350,
-  fees: 25_000,
-  total: 2_087_575, // 0.002087575 SOL exact estimate, live RPC 12 Dec 2026
+  mintRent: AIME_TOKEN.costLamports.mintRent,
+  treasuryAtaRent: AIME_TOKEN.costLamports.ataRent,
+  fees: AIME_TOKEN.costLamports.fees,
+  total: AIME_TOKEN.costLamports.total, // 0.002087575 SOL exact estimate
 };
-const MAINNET_GENESIS = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
+const MAINNET_GENESIS = MAINNET_GENESIS_HASH;
 
 export async function GET() {
-  const raw = (process.env.NEXT_PUBLIC_AIME_FUNDING_ADDRESS ?? "").trim();
+  const raw = aimeFundingAddress();
   let address: string | null = null;
   if (raw) {
     try {
@@ -62,5 +64,8 @@ export async function GET() {
         : Math.min(100, (balanceLamports / TARGET_LAMPORTS) * 100),
     funded:
       balanceLamports === null ? null : balanceLamports >= COST_LAMPORTS.total,
+    // Campaign closes automatically once the full 0.005 SOL target is met.
+    campaignClosed:
+      balanceLamports === null ? null : balanceLamports >= TARGET_LAMPORTS,
   });
 }

@@ -3,9 +3,10 @@ import { useState } from "react";
 import { Loading, SetupNotice, useApi } from "@/components/ui";
 import { Panel, StatusPill, inputCls, labelCls, primaryBtnCls, ghostBtnCls } from "@/components/admin-ui";
 
-/** Owner token dashboard. Read-only + wallet connect; NEVER broadcasts a
- *  mainnet transaction from the web. Execution stays in the approval-gated
- *  secure script (scripts/token, docs/TOKEN.md). Token NOT deployed yet. */
+/** Owner token dashboard. Creation is approved by the owner signing in
+ *  Phantom: the server only prepares unsigned/partially-signed Token-2022
+ *  transactions (/api/admin/token/prepare) and never sees a private key.
+ *  Nothing broadcasts until the owner confirms in Phantom. */
 const MAINNET_RPC = (process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "").includes("mainnet")
   ? process.env.NEXT_PUBLIC_SOLANA_RPC_URL!
   : "https://api.mainnet-beta.solana.com";
@@ -20,6 +21,9 @@ export default function AdminToken() {
   const [decimals, setDecimals] = useState(9);
   const [approved, setApproved] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [signing, setSigning] = useState("");
+  const [signError, setSignError] = useState("");
+  const [result, setResult] = useState<{ mint: string; treasuryAta: string; tx1?: string; tx2?: string } | null>(null);
 
   async function connect(name: "Phantom" | "Solflare") {
     setWalletMsg("");
@@ -39,17 +43,76 @@ export default function AdminToken() {
     } catch { setWalletMsg(`${name} connection was cancelled or failed. Nothing was signed.`); }
   }
 
+  async function approveInWallet() {
+    setSignError("");
+    const provider = wallet?.name === "Solflare" ? (window as any).solflare : (window as any).solana;
+    if (!provider?.signAndSendTransaction) { setSignError("Wallet cannot sign transactions. Use Phantom."); return; }
+    try {
+      setSigning("Preparing transactions on server…");
+      const { postJson } = await import("@/components/ui");
+      const prep = await postJson("/api/admin/token/prepare", {
+        supply: supply.replace(/,/g, ""), decimals, ownerAddress: wallet?.address,
+      });
+      if (!prep.json.ok) throw new Error(prep.json.message ?? "Prepare failed");
+      const { Transaction, Connection } = await import("@solana/web3.js");
+      const connection = new Connection(MAINNET_RPC, "confirmed");
+      const mint = prep.json.mintAddress as string;
+      setResult({ mint, treasuryAta: prep.json.treasuryAta });
+      setSigning("Approve Tx1 (create mint + metadata) in Phantom…");
+      const tx1 = Transaction.from(Uint8Array.from(atob(prep.json.tx1), (ch) => ch.charCodeAt(0)));
+      const sent1 = await provider.signAndSendTransaction(tx1);
+      const sig1 = sent1.signature as string;
+      setResult((r) => ({ ...(r ?? { mint, treasuryAta: prep.json.treasuryAta }), tx1: sig1 }));
+      setSigning("Tx1 sent — waiting for confirmation…");
+      const conf1 = await connection.confirmTransaction(
+        { signature: sig1, blockhash: prep.json.blockhash, lastValidBlockHeight: prep.json.lastValidBlockHeight },
+        "confirmed",
+      );
+      if (conf1.value.err) throw new Error(`Tx1 failed on-chain: ${JSON.stringify(conf1.value.err)}`);
+      // Fresh Tx2 blockhash (the prepared one may have expired).
+      setSigning("Preparing Tx2 (treasury + mint supply)…");
+      const prep2 = await postJson("/api/admin/token/prepare", {
+        supply: supply.replace(/,/g, ""), decimals, ownerAddress: wallet?.address,
+        refreshTx2: { mintAddress: mint },
+      });
+      if (!prep2.json.ok) throw new Error(prep2.json.message ?? "Tx2 prepare failed — mint exists, retry Tx2 from scripts/token.");
+      setSigning("Approve Tx2 (treasury account + mint supply) in Phantom…");
+      const tx2 = Transaction.from(Uint8Array.from(atob(prep2.json.tx2), (ch) => ch.charCodeAt(0)));
+      const sent2 = await provider.signAndSendTransaction(tx2);
+      const sig2 = sent2.signature as string;
+      setResult((r) => ({ ...(r ?? { mint, treasuryAta: prep.json.treasuryAta }), tx2: sig2 }));
+      setSigning("Tx2 sent — waiting for confirmation…");
+      const conf2 = await connection.confirmTransaction(
+        { signature: sig2, blockhash: prep2.json.blockhash, lastValidBlockHeight: prep2.json.lastValidBlockHeight },
+        "confirmed",
+      );
+      if (conf2.value.err) throw new Error(`Tx2 failed on-chain: ${JSON.stringify(conf2.value.err)}`);
+      setSigning("Done — AIME created on Solana Mainnet.");
+      setShowConfirm(false);
+    } catch (e: any) {
+      setSigning("");
+      setSignError(
+        e?.code === 4001 || /reject/i.test(String(e?.message ?? ""))
+          ? "You rejected the transaction in Phantom. Nothing was broadcast for that step."
+          : `Signing failed: ${e?.message ?? e}. Check the signatures below before retrying — do not create a second mint if Tx1 already confirmed.`,
+      );
+    }
+  }
+
   if (api.loading) return <Loading />;
   if (api.error) return <SetupNotice message={api.error} />;
   const d = api.data, c = d.costLamports, cfg = d.config;
   const supplyNum = Number(supply.replace(/,/g, ""));
   const supplyValid = Number.isFinite(supplyNum) && supplyNum > 0 && Number.isInteger(supplyNum);
   const decimalsValid = decimals >= 0 && decimals <= 18;
-  const funded = balance !== null && balance >= c.total;
+  const ownerAddress: string = d.ownerAddress;
+  const isOwner = !!wallet && wallet.address === ownerAddress;
+  const funded = balance !== null && balance >= c.recommendedFunding;
   const blockers = [
-    !wallet && "Connect Phantom or Solflare wallet",
+    !wallet && "Connect Phantom wallet",
+    wallet && !isOwner && `Connected wallet is not the owner address ${ownerAddress}`,
     wallet && balance === null && "Balance could not be read from mainnet RPC",
-    wallet && balance !== null && !funded && `Insufficient SOL: short by ${sol(c.total - balance)} SOL`,
+    wallet && balance !== null && !funded && `Insufficient SOL: short by ${sol(c.recommendedFunding - balance)} SOL of the ${sol(c.recommendedFunding)} SOL funding target (exact cost ${sol(c.total)} SOL)`,
     !supplyValid && "Enter a valid whole-number supply",
     !decimalsValid && "Decimals must be 0–18",
     !approved && "Tick the supply approval checkbox",
@@ -68,8 +131,8 @@ export default function AdminToken() {
           <span className="font-label text-label-md">Not deployed yet — no mint address exists. Network: Solana Mainnet (read-only checks).</span>
         </div>
         <p className="font-body text-body-md text-dark-on-surface-variant">
-          This dashboard never broadcasts a mainnet transaction and never asks for a private key or recovery phrase.
-          Creation runs only through the approval-gated secure script after funding + your explicit approval.
+          Owner authority + treasury + funding address: <span className="font-mono break-all">{ownerAddress}</span>.
+          Nothing broadcasts until you approve in Phantom; this dashboard never asks for a private key or recovery phrase.
         </p>
       </Panel>
 
@@ -83,10 +146,11 @@ export default function AdminToken() {
           <div className="font-body text-body-md flex flex-col gap-gutter-xs">
             <span>{wallet.name} connected: <span className="font-mono break-all">{wallet.address}</span></span>
             <span>Mainnet balance: {balance === null ? "unavailable" : `${sol(balance)} SOL`}</span>
+            {!isOwner && <span className="text-warning">⚠️ This is not the owner wallet ({ownerAddress}). Connect the owner Phantom wallet to approve creation.</span>}
             <span className={funded ? "text-success" : "text-warning"}>
               {balance === null ? "Funding check unavailable."
-                : funded ? "Enough SOL for Token-2022 creation."
-                : `Short by ${sol(c.total - balance)} SOL for creation (recommended funding: ${sol(c.recommendedFunding)} SOL).`}
+                : funded ? `Funded: balance covers the ${sol(c.recommendedFunding)} SOL target (exact cost ${sol(c.total)} SOL).`
+                : `Short by ${sol(c.recommendedFunding - balance)} SOL of the ${sol(c.recommendedFunding)} SOL funding target (exact cost ${sol(c.total)} SOL).`}
             </span>
           </div>
         ) : <p className="font-body text-body-md text-dark-on-surface-variant">No wallet connected. Connecting only shares your public address.</p>}
@@ -160,9 +224,19 @@ export default function AdminToken() {
             {blockers.map((b) => <li key={b}>• {b}</li>)}
           </ul>
         )}
-        <button className={primaryBtnCls} disabled={blockers.length > 0} onClick={() => setShowConfirm(true)}>
-          Approve Cryptocurrency Creation
+        <button className={primaryBtnCls} disabled={blockers.length > 0 || !!signing} onClick={() => setShowConfirm(true)}>
+          Approve in Phantom
         </button>
+        {signing && <p className="font-label text-label-md">{signing}</p>}
+        {signError && <p className="font-label text-label-md text-warning">{signError}</p>}
+        {result && (
+          <div className="font-body text-body-md flex flex-col gap-gutter-xs">
+            <span>Mint: <a className="underline break-all" href={`https://explorer.solana.com/address/${result.mint}`} target="_blank" rel="noreferrer">{result.mint}</a></span>
+            <span>Treasury ATA: <span className="font-mono break-all">{result.treasuryAta}</span></span>
+            {result.tx1 && <span>Tx1: <a className="underline break-all" href={`https://explorer.solana.com/tx/${result.tx1}`} target="_blank" rel="noreferrer">{result.tx1}</a></span>}
+            {result.tx2 && <span>Tx2: <a className="underline break-all" href={`https://explorer.solana.com/tx/${result.tx2}`} target="_blank" rel="noreferrer">{result.tx2}</a></span>}
+          </div>
+        )}
       </Panel>
 
       <Panel title="Compatibility (metadata-only Token-2022)">
@@ -207,15 +281,21 @@ export default function AdminToken() {
       {showConfirm && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-gutter-lg z-50">
           <div className="rounded-2xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg max-w-md flex flex-col gap-gutter-md">
-            <h2 className="font-headline text-title-lg">Final Confirmation</h2>
-            <p className="font-body text-body-md">
-              Nothing will be broadcast from this web page. Creation executes only via the secure script
-              (scripts/token) with your explicit approval, simulating first and verifying mainnet.
-              Supply {supplyNum.toLocaleString("en-US")} AIME, cost ~{sol(c.total)} SOL from the fee-payer,
-              authorities remain with your wallet {wallet?.address}.
-            </p>
+            <h2 className="font-headline text-title-lg">Final Preview — Approve AIME Creation</h2>
+            <div className="font-body text-body-md flex flex-col gap-gutter-xs">
+              <span>Token: AIME (AIME) · Token-2022 · Solana Mainnet</span>
+              <span>Supply: {supplyNum.toLocaleString("en-US")} AIME · Decimals: {decimals}</span>
+              <span>Extensions: Metadata Pointer + Native Token Metadata only (no transfer fee/hook, no permanent delegate)</span>
+              <span>Mint / freeze / metadata authority: <span className="font-mono break-all">{ownerAddress}</span></span>
+              <span>Treasury: associated token account of the owner wallet (derived from the new mint at signing)</span>
+              <span>Exact cost: {sol(c.total)} SOL (mint rent {sol(c.mintRent)} + ATA rent {sol(c.ataRent)} + fees {sol(c.fees)}), paid by your wallet</span>
+              <span>Phantom will ask you to approve 2 transactions: Tx1 create mint + metadata, Tx2 treasury + mint supply. This is irreversible.</span>
+            </div>
+            {signing && <p className="font-label text-label-md">{signing}</p>}
+            {signError && <p className="font-label text-label-md text-warning">{signError}</p>}
             <div className="flex gap-gutter-md">
-              <button className={ghostBtnCls} onClick={() => setShowConfirm(false)}>Close</button>
+              <button className={primaryBtnCls} disabled={!!signing} onClick={approveInWallet}>Approve in Phantom</button>
+              <button className={ghostBtnCls} disabled={!!signing} onClick={() => setShowConfirm(false)}>Cancel</button>
             </div>
           </div>
         </div>

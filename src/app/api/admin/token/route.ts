@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 import { requireAdmin, handleAuthError } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { fundingProgress, sumEstimatedUsd } from "@/lib/ads/revenue";
+import { AIME_TOKEN, aimeFundingAddress } from "@/lib/token-config";
 export const dynamic = "force-dynamic";
 
 /**
- * Owner token dashboard data. Read-only: nothing here can broadcast a
- * mainnet transaction. Standard: Token-2022, Metadata Pointer + native
+ * Owner token dashboard data. Read-only: broadcasting happens only via
+ * Phantom signing of transactions from ./prepare after owner approval.
+ * Standard: Token-2022, Metadata Pointer + native
  * Token Metadata only (owner approved switch 12 Dec 2026; broadcast and
  * final supply NOT approved). Cost figures from `npm run token:estimate`
  * against live mainnet RPC (docs/TOKEN.md). Token NOT deployed.
@@ -43,25 +45,24 @@ export async function GET() {
       deployed: false,
       mintAddress: process.env.NEXT_PUBLIC_AIME_MINT_ADDRESS || null,
       network: "mainnet-beta",
+      ownerAddress: aimeFundingAddress(),
       config: {
-        name: "AIME", symbol: "AIME",
-        standard: "Token-2022",
-        extensionsEnabled: ["Metadata Pointer", "Native Token Metadata"],
-        extensionsDisabled: ["Transfer fee", "Transfer hook", "Permanent delegate", "All other extensions"],
-        proposedSupply: "1000000000", decimals: 9,
+        name: AIME_TOKEN.name, symbol: AIME_TOKEN.symbol,
+        standard: AIME_TOKEN.standard,
+        extensionsEnabled: [...AIME_TOKEN.extensionsEnabled],
+        extensionsDisabled: [...AIME_TOKEN.extensionsDisabled],
+        proposedSupply: AIME_TOKEN.proposedSupply, decimals: AIME_TOKEN.decimals,
         supplyApproved: false,
-        metadataUri: "https://aimecrypto.vercel.app/token-metadata.json",
-        image: "/designer/aime-coin.png",
-        externalUrl: "https://aimecrypto.vercel.app",
-        description:
-          "AIME is the community rewards token of the AIME ecosystem: earn AIME Points from tasks, games, ads and referrals, and qualify for future revenue-funded rewards. Points are not cryptocurrency; rewards depend on real settled revenue and published rules. No guaranteed earnings.",
+        metadataUri: AIME_TOKEN.metadataUri,
+        image: AIME_TOKEN.image,
+        externalUrl: AIME_TOKEN.externalUrl,
+        description: AIME_TOKEN.description,
       },
       // Exact Token-2022 estimate, live mainnet RPC 12 Dec 2026:
       // mint 375B rent + ATA 170B rent + 5 sig fees. No protocol fee.
       costLamports: {
-        mintRent: 1295225, ataRent: 767350, fees: 25000,
-        total: 2087575,
-        recommendedFunding: 5000000,
+        ...AIME_TOKEN.costLamports,
+        recommendedFunding: AIME_TOKEN.fundingTargetLamports,
       },
       sponsorship: { connected: false, feePayerSeparated: true },
       funding,
