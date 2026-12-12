@@ -1,10 +1,16 @@
 /**
- * Read-only verification of a deployed mint.
+ * Read-only verification of a deployed Token-2022 mint.
  * Usage: npm run token:verify -- <MINT_ADDRESS>
  */
 import { PublicKey } from "@solana/web3.js";
-import { getMint } from "@solana/spl-token";
-import { getConnection, metadataPda } from "./lib";
+import {
+  ExtensionType,
+  TOKEN_2022_PROGRAM_ID,
+  getExtensionTypes,
+  getMint,
+  getTokenMetadata,
+} from "@solana/spl-token";
+import { getConnection } from "./lib";
 
 async function main() {
   const mintArg = process.argv[2];
@@ -14,8 +20,16 @@ async function main() {
   }
   const mint = new PublicKey(mintArg);
   const connection = getConnection();
-  const info = await getMint(connection, mint);
+  const account = await connection.getAccountInfo(mint);
+  if (!account) {
+    console.error(`Mint account not found: ${mint.toBase58()}`);
+    process.exit(1);
+  }
   console.log(`Mint: ${mint.toBase58()}`);
+  console.log(
+    `Program: ${account.owner.toBase58()}${account.owner.equals(TOKEN_2022_PROGRAM_ID) ? " (Token-2022)" : " (NOT Token-2022!)"}`,
+  );
+  const info = await getMint(connection, mint, "confirmed", TOKEN_2022_PROGRAM_ID);
   console.log(`Decimals: ${info.decimals}`);
   console.log(`Supply (base units): ${info.supply.toString()}`);
   console.log(
@@ -23,8 +37,28 @@ async function main() {
   );
   console.log(`Mint authority: ${info.mintAuthority?.toBase58() ?? "REVOKED (fixed supply)"}`);
   console.log(`Freeze authority: ${info.freezeAuthority?.toBase58() ?? "REVOKED"}`);
-  console.log(`Metadata PDA: ${metadataPda(mint).toBase58()}`);
+  const extensions = getExtensionTypes(info.tlvData);
+  console.log(
+    `Extensions: ${extensions.map((e) => ExtensionType[e] ?? e).join(", ") || "none"}`,
+  );
+  const metadata = await getTokenMetadata(
+    connection,
+    mint,
+    "confirmed",
+    TOKEN_2022_PROGRAM_ID,
+  );
+  if (metadata) {
+    console.log(`Metadata name: ${metadata.name}`);
+    console.log(`Metadata symbol: ${metadata.symbol}`);
+    console.log(`Metadata URI: ${metadata.uri}`);
+    console.log(
+      `Metadata update authority: ${metadata.updateAuthority?.toBase58() ?? "REVOKED (immutable)"}`,
+    );
+  } else {
+    console.log("Metadata: none found in mint");
+  }
   console.log(`Explorer: https://explorer.solana.com/address/${mint.toBase58()}`);
+  console.log(`Solscan: https://solscan.io/token/${mint.toBase58()}`);
 }
 
 main().catch((e) => {

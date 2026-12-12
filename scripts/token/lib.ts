@@ -6,7 +6,20 @@ import {
   PublicKey,
   TransactionInstruction,
 } from "@solana/web3.js";
-import { TOKEN_CONFIG, TOKEN_METADATA_PROGRAM_ID } from "./config";
+import {
+  ExtensionType,
+  TOKEN_2022_PROGRAM_ID,
+  getAccountLen,
+  getMintLen,
+} from "@solana/spl-token";
+import {
+  createInitializeInstruction,
+  pack,
+  type TokenMetadata,
+} from "@solana/spl-token-metadata";
+import { TOKEN_CONFIG } from "./config";
+
+export { TOKEN_2022_PROGRAM_ID };
 
 export function getConnection(): Connection {
   return new Connection(TOKEN_CONFIG.rpcUrl, "confirmed");
@@ -26,85 +39,69 @@ export function loadKeypair(path: string): Keypair {
   return Keypair.fromSecretKey(Uint8Array.from(raw));
 }
 
-export function metadataPda(mint: PublicKey): PublicKey {
-  const programId = new PublicKey(TOKEN_METADATA_PROGRAM_ID);
-  return PublicKey.findProgramAddressSync(
-    [Buffer.from("metadata"), programId.toBuffer(), mint.toBuffer()],
-    programId,
-  )[0];
-}
-
-// --- Metaplex CreateMetadataAccountV3 (discriminator 33), manual Borsh ---
-function borshString(s: string): Buffer {
-  const bytes = Buffer.from(s, "utf8");
-  const len = Buffer.alloc(4);
-  len.writeUInt32LE(bytes.length, 0);
-  return Buffer.concat([len, bytes]);
-}
-
-export interface MetadataData {
-  name: string;
-  symbol: string;
-  uri: string;
-  sellerFeeBasisPoints: number;
-}
-
-/** Serialize CreateMetadataAccountV3 instruction data (DataV2, no creators/collection/uses). */
-export function serializeCreateMetadataV3(data: MetadataData): Buffer {
-  if (data.name.length > 32) throw new Error("metadata name > 32 chars");
-  if (data.symbol.length > 10) throw new Error("metadata symbol > 10 chars");
-  if (data.uri.length > 200) throw new Error("metadata uri > 200 chars");
-  const sellerFee = Buffer.alloc(2);
-  sellerFee.writeUInt16LE(data.sellerFeeBasisPoints, 0);
-  return Buffer.concat([
-    Buffer.from([33]), // CreateMetadataAccountV3
-    borshString(data.name),
-    borshString(data.symbol),
-    borshString(data.uri),
-    sellerFee,
-    Buffer.from([0]), // creators: None
-    Buffer.from([0]), // collection: None
-    Buffer.from([0]), // uses: None
-    Buffer.from([1]), // isMutable: true
-    Buffer.from([0]), // collectionDetails: None
-  ]);
-}
-
-export function createMetadataInstruction(args: {
+/**
+ * Native Token-2022 metadata stored inside the mint account itself
+ * (Metadata Pointer points at the mint). No Metaplex account, no
+ * Metaplex protocol fee. additionalMetadata stays empty.
+ */
+export function buildTokenMetadata(args: {
   mint: PublicKey;
-  mintAuthority: PublicKey;
-  payer: PublicKey;
   updateAuthority: PublicKey;
-  data: MetadataData;
+}): TokenMetadata {
+  return {
+    mint: args.mint,
+    updateAuthority: args.updateAuthority,
+    name: TOKEN_CONFIG.name,
+    symbol: TOKEN_CONFIG.symbol,
+    uri: TOKEN_CONFIG.metadataUri,
+    additionalMetadata: [],
+  };
+}
+
+/** TLV header (type u16 + length u16) preceding each extension entry. */
+export const TLV_HEADER_SIZE = 4;
+
+/**
+ * Exact mint account space: base mint + Metadata Pointer extension
+ * (getMintLen) + Token Metadata TLV entry (header + packed metadata).
+ * For AIME/AIME + the production metadata URI this is 375 bytes.
+ * The account is allocated at full size up front so metadata
+ * initialization needs no realloc / extra rent transfer.
+ */
+export function mintAccountSpace(metadata: TokenMetadata): number {
+  return (
+    getMintLen([ExtensionType.MetadataPointer]) +
+    TLV_HEADER_SIZE +
+    pack(metadata).length
+  );
+}
+
+/** Space for a Token-2022 associated token account (ImmutableOwner ext). */
+export function treasuryAtaSpace(): number {
+  return getAccountLen([ExtensionType.ImmutableOwner]);
+}
+
+/**
+ * Initialize native token metadata in the mint. The mint must already be
+ * allocated with mintAccountSpace() bytes and rent for that size, the
+ * Metadata Pointer must point at the mint, and the mint authority signs.
+ */
+export function createTokenMetadataInitializeInstruction(args: {
+  mint: PublicKey;
+  updateAuthority: PublicKey;
+  mintAuthority: PublicKey;
 }): TransactionInstruction {
-  const programId = new PublicKey(TOKEN_METADATA_PROGRAM_ID);
-  const metadata = metadataPda(args.mint);
-  return new TransactionInstruction({
-    programId,
-    keys: [
-      { pubkey: metadata, isSigner: false, isWritable: true },
-      { pubkey: args.mint, isSigner: false, isWritable: false },
-      { pubkey: args.mintAuthority, isSigner: true, isWritable: false },
-      { pubkey: args.payer, isSigner: true, isWritable: true },
-      { pubkey: args.updateAuthority, isSigner: false, isWritable: false },
-      {
-        pubkey: new PublicKey("11111111111111111111111111111111"),
-        isSigner: false,
-        isWritable: false,
-      },
-      // Rent sysvar is required by the program's account list.
-      {
-        pubkey: new PublicKey("SysvarRent111111111111111111111111111111111"),
-        isSigner: false,
-        isWritable: false,
-      },
-    ],
-    data: serializeCreateMetadataV3(args.data),
+  return createInitializeInstruction({
+    programId: TOKEN_2022_PROGRAM_ID,
+    metadata: args.mint, // metadata lives in the mint account itself
+    updateAuthority: args.updateAuthority,
+    mint: args.mint,
+    mintAuthority: args.mintAuthority,
+    name: TOKEN_CONFIG.name,
+    symbol: TOKEN_CONFIG.symbol,
+    uri: TOKEN_CONFIG.metadataUri,
   });
 }
-
-/** Size Metaplex allocates for a metadata account (MAX_METADATA_LEN). */
-export const METADATA_ACCOUNT_SIZE = 679;
 
 export function lamportsToSol(lamports: number): string {
   return (lamports / 1e9).toFixed(9).replace(/0+$/, "").replace(/\.$/, ".0");

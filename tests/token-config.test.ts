@@ -6,16 +6,33 @@ import {
   validateAllocations,
 } from "../scripts/token/config";
 import {
-  serializeCreateMetadataV3,
-  metadataPda,
+  buildTokenMetadata,
+  createTokenMetadataInitializeInstruction,
+  mintAccountSpace,
+  treasuryAtaSpace,
+  TOKEN_2022_PROGRAM_ID,
 } from "../scripts/token/lib";
 
-describe("AIME token config", () => {
+describe("AIME token config (Token-2022)", () => {
   it("defaults: AIME/AIME, 1B supply, 9 decimals", () => {
     expect(TOKEN_CONFIG.name).toBe("AIME");
     expect(TOKEN_CONFIG.symbol).toBe("AIME");
     expect(TOKEN_CONFIG.totalSupply).toBe(1_000_000_000n);
     expect(TOKEN_CONFIG.decimals).toBe(9);
+  });
+  it("standard is Token-2022 with metadata extensions only", () => {
+    expect(TOKEN_CONFIG.standard).toBe("token-2022");
+    expect([...TOKEN_CONFIG.extensionsEnabled]).toEqual([
+      "MetadataPointer",
+      "TokenMetadata",
+    ]);
+    for (const ext of ["TransferFeeConfig", "TransferHook", "PermanentDelegate"]) {
+      expect(TOKEN_CONFIG.extensionsDisabled).toContain(ext);
+      expect(TOKEN_CONFIG.extensionsEnabled).not.toContain(ext);
+    }
+  });
+  it("funding target is 0.005 SOL", () => {
+    expect(TOKEN_CONFIG.fundingTargetLamports).toBe(5_000_000);
   });
   it("supply base units = 1e18 and fits u64", () => {
     const units = supplyBaseUnits();
@@ -28,18 +45,30 @@ describe("AIME token config", () => {
       total: 100,
     });
   });
-  it("metadata serialization starts with discriminator 33", () => {
-    const buf = serializeCreateMetadataV3({
-      name: "AIME",
-      symbol: "AIME",
-      uri: TOKEN_CONFIG.metadataUri,
-      sellerFeeBasisPoints: 0,
+  it("mint space includes Metadata Pointer + native metadata (375 bytes)", () => {
+    const metadata = buildTokenMetadata({
+      mint: PublicKey.default,
+      updateAuthority: PublicKey.default,
     });
-    expect(buf[0]).toBe(33);
-    expect(buf.includes(Buffer.from("AIME"))).toBe(true);
+    expect(metadata.name).toBe("AIME");
+    expect(metadata.symbol).toBe("AIME");
+    expect(metadata.uri).toBe("https://aimecrypto.vercel.app/token-metadata.json");
+    expect(metadata.additionalMetadata).toEqual([]);
+    expect(mintAccountSpace(metadata)).toBe(375);
   });
-  it("metadata PDA derives deterministically", () => {
+  it("treasury ATA space is 170 bytes (Token-2022 ImmutableOwner)", () => {
+    expect(treasuryAtaSpace()).toBe(170);
+  });
+  it("metadata initialize instruction targets Token-2022 program + mint itself", () => {
     const mint = new PublicKey("11111111111111111111111111111112");
-    expect(metadataPda(mint).toBase58()).toBe(metadataPda(mint).toBase58());
+    const owner = new PublicKey("11111111111111111111111111111113");
+    const ix = createTokenMetadataInitializeInstruction({
+      mint,
+      updateAuthority: owner,
+      mintAuthority: owner,
+    });
+    expect(ix.programId.equals(TOKEN_2022_PROGRAM_ID)).toBe(true);
+    expect(ix.keys[0].pubkey.equals(mint)).toBe(true); // metadata = mint
+    expect(ix.data.includes(Buffer.from("AIME"))).toBe(true);
   });
 });

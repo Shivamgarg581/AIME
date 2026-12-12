@@ -1,9 +1,12 @@
 /**
  * AIME token configuration.
  *
- * Supply and allocations are CONFIGURABLE and NOT final until the owner
- * (Shivam) explicitly approves them. Nothing in this file authorizes a
- * mainnet transaction.
+ * Standard: Solana Token-2022 with Metadata Pointer + native Token
+ * Metadata ONLY. Owner (Shivam) approved switching from Original SPL +
+ * Metaplex to Token-2022 on 12 Dec 2026. That approval is for the
+ * standard switch only — NOT for broadcasting a mainnet transaction and
+ * NOT for finalizing supply. Supply/allocations stay configurable until
+ * explicit owner approval.
  */
 export const TOKEN_CONFIG = {
   name: "AIME",
@@ -13,11 +16,32 @@ export const TOKEN_CONFIG = {
   image: "https://aimecrypto.vercel.app/designer/aime-coin.png",
   externalUrl: "https://aimecrypto.vercel.app",
   metadataUri: "https://aimecrypto.vercel.app/token-metadata.json",
+  /** Token-2022 (Token Extensions program), native metadata in the mint. */
+  standard: "token-2022" as const,
+  /** Only these extensions are enabled. Everything else stays disabled:
+   *  no transfer fee, no transfer hook, no permanent delegate, no
+   *  non-transferable, no confidential transfer, no default account state. */
+  extensionsEnabled: ["MetadataPointer", "TokenMetadata"] as const,
+  extensionsDisabled: [
+    "TransferFeeConfig",
+    "TransferHook",
+    "PermanentDelegate",
+    "NonTransferable",
+    "ConfidentialTransferMint",
+    "DefaultAccountState",
+    "MintCloseAuthority",
+    "InterestBearingConfig",
+    "ScaledUiAmountConfig",
+    "PausableConfig",
+  ] as const,
   /** Proposed total supply. Configurable until owner approval. */
   totalSupply: 1_000_000_000n,
   decimals: 9,
   network: "mainnet-beta" as const,
   rpcUrl: process.env.SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com",
+  /** Target deployment funding (lamports), subject to exact estimate.
+   *  0.005 SOL covers the Token-2022 creation cost with buffer. */
+  fundingTargetLamports: 5_000_000,
   /**
    * UNAPPROVED placeholder allocations (percent). Do NOT finalize or
    * publish these without explicit owner approval.
@@ -36,10 +60,6 @@ export const TOKEN_CONFIG = {
 /** Mainnet genesis hash, used to refuse running against devnet/testnet. */
 export const MAINNET_GENESIS_HASH =
   "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
-
-/** Metaplex Token Metadata program. */
-export const TOKEN_METADATA_PROGRAM_ID =
-  "metaqbxxUerdq28cj1RbAWkYQm3ybzjb6a8bt518x1s";
 
 /** Raw base units for the configured supply (supply * 10^decimals). */
 export function supplyBaseUnits(

@@ -1,5 +1,7 @@
 /**
- * Create the real AIME SPL token on Solana MAINNET.
+ * Create the real AIME token on Solana MAINNET (Token-2022, Metadata
+ * Pointer + native Token Metadata ONLY — no transfer fee/hook, no
+ * permanent delegate, no other extensions).
  *
  * Safety gates (all required to broadcast):
  *   1. --execute flag
@@ -8,13 +10,16 @@
  *   4. Fee-payer balance covers rent + fees
  *   5. Simulation succeeds first
  * Without --execute this is a dry run: it builds + simulates only.
+ * Owner approval of the Token-2022 switch is NOT approval to broadcast.
  *
  * Roles (separate on purpose):
- *   - Owner keypair  = mint authority + freeze authority + metadata update
- *                      authority + treasury ATA owner. Controls the token.
- *   - Fee-payer      = pays rent/fees only. A sponsor fee-payer gains NO
- *                      ownership: it cannot mint, freeze, or change metadata.
- *                      Defaults to owner if FEE_PAYER_KEYPAIR not set.
+ *   - Owner keypair  = mint authority + freeze authority + metadata
+ *                      update authority + treasury ATA owner. Controls
+ *                      the token.
+ *   - Fee-payer      = pays rent/fees only (sponsored deployment). A
+ *                      sponsor fee-payer gains NO ownership: it cannot
+ *                      mint, freeze, or change metadata. Defaults to
+ *                      owner if FEE_PAYER_KEYPAIR not set.
  *
  * Env:
  *   OWNER_KEYPAIR=keys/owner-keypair.json
@@ -32,22 +37,22 @@ import {
   sendAndConfirmTransaction,
 } from "@solana/web3.js";
 import {
-  MINT_SIZE,
-  ACCOUNT_SIZE,
-  TOKEN_PROGRAM_ID,
-  createInitializeMint2Instruction,
+  TOKEN_2022_PROGRAM_ID,
   createAssociatedTokenAccountInstruction,
+  createInitializeMetadataPointerInstruction,
+  createInitializeMint2Instruction,
   createMintToInstruction,
   getAssociatedTokenAddressSync,
-  getMinimumBalanceForRentExemptMint,
 } from "@solana/spl-token";
 import { writeFileSync } from "fs";
 import {
+  buildTokenMetadata,
+  createTokenMetadataInitializeInstruction,
   getConnection,
-  loadKeypair,
-  createMetadataInstruction,
-  METADATA_ACCOUNT_SIZE,
   lamportsToSol,
+  loadKeypair,
+  mintAccountSpace,
+  treasuryAtaSpace,
 } from "./lib";
 import { MAINNET_GENESIS_HASH, TOKEN_CONFIG, supplyBaseUnits } from "./config";
 
@@ -78,16 +83,24 @@ async function main() {
     `Fee payer: ${feePayer.publicKey.toBase58()}${feePayer === owner ? " (same as owner)" : " (sponsor: pays fees/rent only, no ownership)"}`,
   );
   console.log(
-    `Token: ${TOKEN_CONFIG.name} (${TOKEN_CONFIG.symbol}), supply ${TOKEN_CONFIG.totalSupply.toLocaleString("en-US")}, decimals ${TOKEN_CONFIG.decimals}`,
+    `Token: ${TOKEN_CONFIG.name} (${TOKEN_CONFIG.symbol}), Token-2022, supply ${TOKEN_CONFIG.totalSupply.toLocaleString("en-US")}, decimals ${TOKEN_CONFIG.decimals}`,
+  );
+  console.log(
+    `Extensions: ${TOKEN_CONFIG.extensionsEnabled.join(" + ")} only (no transfer fee/hook, no permanent delegate)`,
   );
 
-  const [mintRent, ataRent, metadataRent] = await Promise.all([
-    getMinimumBalanceForRentExemptMint(connection),
-    connection.getMinimumBalanceForRentExemption(ACCOUNT_SIZE),
-    connection.getMinimumBalanceForRentExemption(METADATA_ACCOUNT_SIZE),
+  const mint = Keypair.generate();
+  const metadata = buildTokenMetadata({
+    mint: mint.publicKey,
+    updateAuthority: owner.publicKey,
+  });
+  const mintSpace = mintAccountSpace(metadata);
+  const [mintRent, ataRent] = await Promise.all([
+    connection.getMinimumBalanceForRentExemption(mintSpace),
+    connection.getMinimumBalanceForRentExemption(treasuryAtaSpace()),
   ]);
   const estimatedFees = 5000 * 5; // 5 signatures across 2 txs at base fee
-  const needed = mintRent + ataRent + metadataRent + 10_000_000 + estimatedFees; // + Metaplex 0.01 SOL protocol fee
+  const needed = mintRent + ataRent + estimatedFees;
   const balance = await connection.getBalance(feePayer.publicKey);
   console.log(`Fee-payer balance: ${lamportsToSol(balance)} SOL`);
   console.log(`Estimated needed:  ${lamportsToSol(needed)} SOL`);
@@ -98,25 +111,44 @@ async function main() {
     process.exit(1);
   }
 
-  const mint = Keypair.generate();
-  const treasuryAta = getAssociatedTokenAddressSync(mint.publicKey, owner.publicKey);
+  const treasuryAta = getAssociatedTokenAddressSync(
+    mint.publicKey,
+    owner.publicKey,
+    false,
+    TOKEN_2022_PROGRAM_ID,
+  );
   console.log(`New mint address (not created yet): ${mint.publicKey.toBase58()}`);
   console.log(`Treasury ATA: ${treasuryAta.toBase58()}`);
 
+  // Tx1: allocate mint at full size (incl. metadata TLV), point metadata
+  // at the mint itself, initialize mint, initialize native metadata.
+  // Pointer must be initialized before the mint; metadata after it.
   const tx1 = new Transaction().add(
     SystemProgram.createAccount({
       fromPubkey: feePayer.publicKey,
       newAccountPubkey: mint.publicKey,
-      space: MINT_SIZE,
+      space: mintSpace,
       lamports: mintRent,
-      programId: TOKEN_PROGRAM_ID,
+      programId: TOKEN_2022_PROGRAM_ID,
     }),
+    createInitializeMetadataPointerInstruction(
+      mint.publicKey,
+      owner.publicKey, // pointer authority = owner
+      mint.publicKey, // metadata address = the mint itself
+      TOKEN_2022_PROGRAM_ID,
+    ),
     createInitializeMint2Instruction(
       mint.publicKey,
       TOKEN_CONFIG.decimals,
       owner.publicKey, // mint authority = owner
       owner.publicKey, // freeze authority = owner (revoke later only with approval)
+      TOKEN_2022_PROGRAM_ID,
     ),
+    createTokenMetadataInitializeInstruction({
+      mint: mint.publicKey,
+      updateAuthority: owner.publicKey,
+      mintAuthority: owner.publicKey,
+    }),
   );
 
   const tx2 = new Transaction().add(
@@ -125,31 +157,25 @@ async function main() {
       treasuryAta,
       owner.publicKey,
       mint.publicKey,
+      TOKEN_2022_PROGRAM_ID,
     ),
     createMintToInstruction(
       mint.publicKey,
       treasuryAta,
       owner.publicKey,
       supplyBaseUnits(),
+      [],
+      TOKEN_2022_PROGRAM_ID,
     ),
-    createMetadataInstruction({
-      mint: mint.publicKey,
-      mintAuthority: owner.publicKey,
-      payer: feePayer.publicKey,
-      updateAuthority: owner.publicKey,
-      data: {
-        name: TOKEN_CONFIG.name,
-        symbol: TOKEN_CONFIG.symbol,
-        uri: TOKEN_CONFIG.metadataUri,
-        sellerFeeBasisPoints: 0,
-      },
-    }),
   );
 
-  // Simulate both before any broadcast.
+  // Simulate both before any broadcast. Tx2 depends on Tx1's mint, so in
+  // dry-run its simulation may fail with account-not-found; that specific
+  // failure is reported, not hidden. With --execute, Tx2 is re-simulated
+  // after Tx1 confirms and must pass before broadcast.
   for (const [label, tx, signers] of [
-    ["Tx1 create+init mint", tx1, [feePayer, mint, owner]],
-    ["Tx2 ATA+mint supply+metadata", tx2, [feePayer, owner]],
+    ["Tx1 create mint + metadata pointer + native metadata", tx1, [feePayer, mint, owner]],
+    ["Tx2 treasury ATA + mint supply", tx2, [feePayer, owner]],
   ] as const) {
     tx.feePayer = feePayer.publicKey;
     tx.recentBlockhash = (await connection.getLatestBlockhash()).blockhash;
@@ -158,9 +184,13 @@ async function main() {
     if (sim.value.err) {
       console.error(`${label} simulation FAILED:`, JSON.stringify(sim.value.err));
       console.error((sim.value.logs ?? []).join("\n"));
-      process.exit(1);
+      if (execute || label.startsWith("Tx1")) process.exit(1);
+      console.error(
+        "(Expected in dry-run: Tx2 needs the mint from Tx1, which is not broadcast. Nothing sent.)",
+      );
+    } else {
+      console.log(`${label}: simulation OK (${sim.value.unitsConsumed ?? "?"} CU)`);
     }
-    console.log(`${label}: simulation OK (${sim.value.unitsConsumed ?? "?"} CU)`);
   }
 
   if (!execute) {
@@ -168,7 +198,7 @@ async function main() {
       "\nDRY RUN complete. Nothing was broadcast. Mint above does not exist on-chain yet.",
     );
     console.log(
-      "To deploy for real (irreversible): AIME_MAINNET_APPROVED=yes npm run token:create -- --execute",
+      "To deploy for real (irreversible, owner approval required): AIME_MAINNET_APPROVED=yes npm run token:create -- --execute",
     );
     return;
   }
@@ -176,14 +206,25 @@ async function main() {
   console.log("\nBroadcasting Tx1...");
   const sig1 = await sendAndConfirmTransaction(connection, tx1, [feePayer, mint, owner]);
   console.log(`Tx1 confirmed: https://explorer.solana.com/tx/${sig1}`);
-  console.log("Broadcasting Tx2...");
+  // Re-simulate Tx2 now that the mint exists; must pass before broadcast.
   tx2.recentBlockhash = (await connection.getLatestBlockhash()).blockhash;
+  tx2.sign(feePayer, owner);
+  const sim2 = await connection.simulateTransaction(tx2);
+  if (sim2.value.err) {
+    console.error("Tx2 simulation FAILED after Tx1:", JSON.stringify(sim2.value.err));
+    console.error((sim2.value.logs ?? []).join("\n"));
+    console.error(`Mint exists (${mint.publicKey.toBase58()}) but supply not minted. Fix and retry Tx2 manually.`);
+    process.exit(1);
+  }
+  console.log("Broadcasting Tx2...");
   const sig2 = await sendAndConfirmTransaction(connection, tx2, [feePayer, owner]);
   console.log(`Tx2 confirmed: https://explorer.solana.com/tx/${sig2}`);
 
   const report = {
     token: TOKEN_CONFIG.name,
     symbol: TOKEN_CONFIG.symbol,
+    standard: "token-2022",
+    extensions: [...TOKEN_CONFIG.extensionsEnabled],
     network: "mainnet-beta",
     mintAddress: mint.publicKey.toBase58(),
     treasuryAta: treasuryAta.toBase58(),

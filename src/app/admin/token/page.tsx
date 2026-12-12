@@ -45,19 +45,19 @@ export default function AdminToken() {
   const supplyNum = Number(supply.replace(/,/g, ""));
   const supplyValid = Number.isFinite(supplyNum) && supplyNum > 0 && Number.isInteger(supplyNum);
   const decimalsValid = decimals >= 0 && decimals <= 18;
-  const funded = balance !== null && balance >= c.totalWithMetadata;
+  const funded = balance !== null && balance >= c.total;
   const blockers = [
     !wallet && "Connect Phantom or Solflare wallet",
     wallet && balance === null && "Balance could not be read from mainnet RPC",
-    wallet && balance !== null && !funded && `Insufficient SOL: short by ${sol(c.totalWithMetadata - balance)} SOL`,
+    wallet && balance !== null && !funded && `Insufficient SOL: short by ${sol(c.total - balance)} SOL`,
     !supplyValid && "Enter a valid whole-number supply",
     !decimalsValid && "Decimals must be 0–18",
     !approved && "Tick the supply approval checkbox",
   ].filter(Boolean) as string[];
   const rows: [string, number][] = [
-    ["Mint account rent", c.mintRent], ["Treasury ATA rent", c.ataRent],
-    ["Metaplex metadata rent", c.metadataRent], ["Metaplex protocol fee", c.metaplexFee],
-    ["Transaction fees", c.fees],
+    ["Mint account rent (375 bytes, incl. native metadata)", c.mintRent],
+    ["Treasury ATA rent (170 bytes, Token-2022)", c.ataRent],
+    ["Transaction fees (5 signatures)", c.fees],
   ];
 
   return (
@@ -85,8 +85,8 @@ export default function AdminToken() {
             <span>Mainnet balance: {balance === null ? "unavailable" : `${sol(balance)} SOL`}</span>
             <span className={funded ? "text-success" : "text-warning"}>
               {balance === null ? "Funding check unavailable."
-                : funded ? "Enough SOL for creation with metadata."
-                : `Short by ${sol(c.totalWithMetadata - balance)} SOL for creation with metadata (recommended funding: ${sol(c.recommendedFunding)} SOL).`}
+                : funded ? "Enough SOL for Token-2022 creation."
+                : `Short by ${sol(c.total - balance)} SOL for creation (recommended funding: ${sol(c.recommendedFunding)} SOL).`}
             </span>
           </div>
         ) : <p className="font-body text-body-md text-dark-on-surface-variant">No wallet connected. Connecting only shares your public address.</p>}
@@ -97,7 +97,7 @@ export default function AdminToken() {
           <StatusPill status="pending" /> No active free mainnet sponsorship program found, and no sponsor is connected.
         </p>
         <p className="font-body text-body-md text-dark-on-surface-variant">
-          Real options: self-fund {sol(c.recommendedFunding)} SOL (about ₹110), a community sponsor, or Superteam Earn bounty earnings.
+          Real options: a community sponsor of {sol(c.recommendedFunding)} SOL (about ₹27), Superteam Earn bounty earnings, or AIME Monetag ad revenue (first $5 payout). Personal investment stays ₹0.
           Fee-payer separation is built in: a sponsor can pay rent/fees while your wallet keeps mint, freeze and metadata
           authority — paying fees gives a sponsor zero ownership. Details in docs/TOKEN.md in the repo.
         </p>
@@ -108,7 +108,8 @@ export default function AdminToken() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={cfg.image} alt="AIME logo" className="w-20 h-20 rounded-2xl border border-dark-outline-variant" />
           <div className="font-body text-body-md">
-            <p><b>{cfg.name}</b> ({cfg.symbol}) — SPL Token</p>
+            <p><b>{cfg.name}</b> ({cfg.symbol}) — {cfg.standard} · {cfg.extensionsEnabled.join(" + ")} only</p>
+            <p className="text-dark-on-surface-variant">Disabled: {cfg.extensionsDisabled.join(", ")}</p>
             <p className="text-dark-on-surface-variant">{cfg.description}</p>
             <p className="text-dark-on-surface-variant">Website: {cfg.externalUrl} · Metadata: {cfg.metadataUri}</p>
           </div>
@@ -140,9 +141,7 @@ export default function AdminToken() {
                 <td className="py-2">{label}</td><td className="py-2 text-right">{sol(v)} SOL</td>
               </tr>
             ))}
-            <tr className="font-bold"><td className="py-2">Total with metadata</td><td className="py-2 text-right">~{sol(c.totalWithMetadata)} SOL</td></tr>
-            <tr><td className="py-2">Without metadata (not recommended — wallets show no name/logo)</td>
-              <td className="py-2 text-right">~{sol(c.totalWithoutMetadata)} SOL</td></tr>
+            <tr className="font-bold"><td className="py-2">Total (metadata included in mint, no protocol fee)</td><td className="py-2 text-right">~{sol(c.total)} SOL</td></tr>
             <tr><td className="py-2">Recommended funding</td><td className="py-2 text-right">{sol(c.recommendedFunding)} SOL</td></tr>
           </tbody>
         </table>
@@ -150,10 +149,10 @@ export default function AdminToken() {
 
       <Panel title="Transaction Preview">
         <ol className="list-decimal ml-5 font-body text-body-md flex flex-col gap-gutter-xs">
-          <li>Create mint account ({decimals} decimals, authority = your wallet)</li>
+          <li>Create Token-2022 mint account ({decimals} decimals, authority = your wallet)</li>
+          <li>Initialize Metadata Pointer + native token metadata (name, symbol, logo URI)</li>
           <li>Create treasury associated token account</li>
           <li>Mint {supplyValid ? supplyNum.toLocaleString("en-US") : "—"} AIME to treasury</li>
-          <li>Register Metaplex metadata (name, symbol, logo, website)</li>
           <li>Verify on Solana Explorer; authorities stay with you (no revocation without your approval)</li>
         </ol>
         {blockers.length > 0 && (
@@ -164,6 +163,26 @@ export default function AdminToken() {
         <button className={primaryBtnCls} disabled={blockers.length > 0} onClick={() => setShowConfirm(true)}>
           Approve Cryptocurrency Creation
         </button>
+      </Panel>
+
+      <Panel title="Compatibility (metadata-only Token-2022)">
+        <ul className="font-body text-body-md flex flex-col gap-gutter-xs">
+          {(d.compatibility ?? []).map((line: string) => <li key={line}>• {line}</li>)}
+        </ul>
+      </Panel>
+
+      <Panel title="Funding Progress (Monetag Revenue)">
+        {d.funding ? (
+          <div className="font-body text-body-md flex flex-col gap-gutter-xs">
+            <span>Estimated pending ad revenue: ${d.funding.estimatedPendingUsd.toFixed(4)} USD (not settled)</span>
+            <span>Settled revenue: ${d.funding.settledUsd.toFixed(2)} USD</span>
+            <span>Monetag minimum payout: ${d.funding.monetagPayoutThresholdUsd} — progress {d.funding.payoutProgressPercent.toFixed(1)}%</span>
+            <span className="text-dark-on-surface-variant">
+              Deployment target {d.funding.targetSol} SOL. USD-to-SOL conversion is manual (exchange rate + KYC);
+              estimated revenue is not guaranteed and never counts as settled until payout is recorded.
+            </span>
+          </div>
+        ) : <p className="font-body text-body-md text-dark-on-surface-variant">Revenue data unavailable (database not connected).</p>}
       </Panel>
 
       <Panel title="Official Token Address">
@@ -192,7 +211,7 @@ export default function AdminToken() {
             <p className="font-body text-body-md">
               Nothing will be broadcast from this web page. Creation executes only via the secure script
               (scripts/token) with your explicit approval, simulating first and verifying mainnet.
-              Supply {supplyNum.toLocaleString("en-US")} AIME, cost ~{sol(c.totalWithMetadata)} SOL from the fee-payer,
+              Supply {supplyNum.toLocaleString("en-US")} AIME, cost ~{sol(c.total)} SOL from the fee-payer,
               authorities remain with your wallet {wallet?.address}.
             </p>
             <div className="flex gap-gutter-md">

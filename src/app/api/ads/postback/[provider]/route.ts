@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AD_PROVIDERS, AD_REWARD_POINTS, type AdProviderId } from "@/lib/ads/providers";
 import { parseMonetagPostback, verifyMonetagSecret } from "@/lib/ads/monetag";
+import { estimatedRevenueMinor, shouldRecordPendingRevenue } from "@/lib/ads/revenue";
 import { adPostbackSchema } from "@/lib/validation";
 import { requireDb } from "@/lib/supabase-server";
 import { jsonError, handleError } from "@/lib/auth";
@@ -53,7 +54,27 @@ async function handleMonetagPostback(req: NextRequest) {
     },
   });
   if (error) throw error;
-  return NextResponse.json({ ok: true, result: data });
+  // Revenue tracking: exact estimate already stored in ad_events metadata.
+  // Estimates >= 1 cent also get an idempotent pending revenue_transactions
+  // row (unique provider_reference); sub-cent estimates aggregate from
+  // ad_events. Pending != settled: never counts toward reserves. A failure
+  // here must not fail the postback (points already credited idempotently).
+  let revenueRecorded = false;
+  if (shouldRecordPendingRevenue(pb.estimatedPriceUsd)) {
+    const { error: revError } = await db.from("revenue_transactions").insert({
+      provider_id: providerRow.id,
+      provider_reference: `monetag:${pb.ymid}`,
+      amount_minor: estimatedRevenueMinor(pb.estimatedPriceUsd),
+      currency: "USD",
+      status: "pending",
+      metadata: {
+        source: "monetag", estimatedPriceUsd: pb.estimatedPriceUsd,
+        zoneId: pb.zoneId, requestVar: pb.requestVar, estimated: true,
+      },
+    });
+    revenueRecorded = !revError; // unique conflict = already recorded (retry)
+  }
+  return NextResponse.json({ ok: true, result: data, revenueRecorded });
 }
 
 export async function POST(req: NextRequest, { params }: { params: { provider: string } }) {
