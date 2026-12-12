@@ -49,6 +49,11 @@ export async function sendTelegramWelcome(chatId: number, startParam?: string) {
     "",
     "👇 Tap <b>Open AIME</b> to start",
   ].join("\n");
+  // Motion sticker first, then the animated welcome with buttons.
+  await fetch(`https://api.telegram.org/bot${env.telegramBotToken}/sendSticker`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chat_id: chatId, sticker: env.appUrl + "/designer/aime-sticker.webm" }),
+  }).catch(() => null);
   const res = await fetch(`https://api.telegram.org/bot${env.telegramBotToken}/sendAnimation`, {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({
