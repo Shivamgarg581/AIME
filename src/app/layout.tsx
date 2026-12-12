@@ -6,9 +6,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className="dark">
       <head>
-        {/* Monetag rewarded-ads SDK (Telegram Mini App): tag below <head> to
-            enable + preload ads, per Monetag's integration instructions.
-            Only rendered when the zone id is configured. */}
+        {/* Telegram Mini App SDK: provides window.Telegram.WebApp initData for auth. */}
+        <script src="https://telegram.org/js/telegram-web-app.js" />
+        {/* Monetag rewarded-ads SDK: only rendered when zone id configured. */}
         {monetagZoneId && (
           <script src="//libtl.com/sdk.js" data-zone={monetagZoneId} data-sdk={`show_${monetagZoneId}`} async />
         )}
