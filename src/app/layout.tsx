@@ -2,9 +2,16 @@ import type { Metadata } from "next";
 import "./globals.css";
 export const metadata: Metadata = { title: "AIME — Rewards & Airdrop Ecosystem", description: "Earn AIME Points from tasks, games and referrals. Future revenue-funded airdrop. No guaranteed earnings." };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const monetagZoneId = process.env.NEXT_PUBLIC_MONETAG_ZONE_ID;
   return (
     <html lang="en" className="dark">
       <head>
+        {/* Monetag rewarded-ads SDK (Telegram Mini App): tag below <head> to
+            enable + preload ads, per Monetag's integration instructions.
+            Only rendered when the zone id is configured. */}
+        {monetagZoneId && (
+          <script src="//libtl.com/sdk.js" data-zone={monetagZoneId} data-sdk={`show_${monetagZoneId}`} async />
+        )}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />

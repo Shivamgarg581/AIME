@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { env } from "../env";
+import { verifyMonetagSecret } from "./monetag";
 
 /**
  * Modular ad-provider abstraction. A provider is only "live" when its
@@ -21,7 +22,11 @@ function hmacVerifier(secret: string) {
   };
 }
 export const AD_PROVIDERS: Record<AdProviderId, AdProvider> = {
-  monetag: { id: "monetag", name: "Monetag", configured: Boolean(env.monetagZoneId && env.monetagPostbackSecret), verifyPostback: hmacVerifier(env.monetagPostbackSecret) },
+  // Monetag does not HMAC-sign postbacks: authentication is the secret token
+  // embedded in the dashboard postback URL (see src/lib/ads/monetag.ts).
+  // `signature` here carries that secret for interface compatibility; the
+  // route's Monetag handler verifies it via verifyMonetagSecret directly.
+  monetag: { id: "monetag", name: "Monetag", configured: Boolean(env.monetagZoneId && env.monetagPostbackSecret), verifyPostback: ({ signature }) => verifyMonetagSecret(signature, env.monetagPostbackSecret) },
   adsgram: { id: "adsgram", name: "AdsGram", configured: Boolean(env.adsgramBlockId && env.adsgramPostbackSecret), verifyPostback: hmacVerifier(env.adsgramPostbackSecret) },
   direct_sponsor: { id: "direct_sponsor", name: "Direct sponsor", configured: Boolean(env.directSponsorPostbackSecret), verifyPostback: hmacVerifier(env.directSponsorPostbackSecret) },
   offerwall: { id: "offerwall", name: "Offerwall", configured: Boolean(env.offerwallPostbackSecret), verifyPostback: hmacVerifier(env.offerwallPostbackSecret) },

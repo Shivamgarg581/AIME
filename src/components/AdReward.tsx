@@ -46,10 +46,24 @@ export async function launchRewardedAd(providerId: string): Promise<void> {
   if (providerId === "monetag") {
     const zoneId = process.env.NEXT_PUBLIC_MONETAG_ZONE_ID;
     if (!zoneId) throw new Error("Monetag is not configured yet.");
+    // SDK tag is preloaded in <head> by the root layout when configured;
+    // loadScript is a no-op fallback if it is missing.
     await loadScript("//libtl.com/sdk.js", { "data-zone": zoneId, "data-sdk": `show_${zoneId}` });
     const show = window[`show_${zoneId}`];
     if (typeof show !== "function") throw new Error("Monetag SDK unavailable right now.");
-    await (show as (opts?: unknown) => Promise<unknown>)();
+    const showAd = show as (opts?: unknown) => Promise<{ reward_event_type?: string } | undefined>;
+    // Unique ymid per ad show, encoding our user id for the server postback
+    // (`<userUuid>.<eventUuid>` — see src/lib/ads/monetag.ts).
+    const me = await fetch("/api/me").then((r) => r.json()).catch(() => null);
+    const userId = me?.user?.id;
+    if (!userId) throw new Error("Please open AIME inside Telegram and sign in before watching ads.");
+    const ymid = `${userId}.${crypto.randomUUID()}`;
+    const requestVar = "rewarded_ad_center";
+    // Preload, then show with the SAME ymid (Monetag docs recommendation).
+    await showAd({ type: "preload", ymid, requestVar }).catch(() => undefined);
+    const result = await showAd({ ymid, requestVar });
+    if (result?.reward_event_type === "non_valued")
+      throw new Error("Ad finished but was not counted as valued by Monetag, so no points were credited.");
     return;
   }
   throw new Error("This ad provider has no in-app SDK configured yet.");

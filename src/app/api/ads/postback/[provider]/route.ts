@@ -1,19 +1,64 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AD_PROVIDERS, AD_REWARD_POINTS, type AdProviderId } from "@/lib/ads/providers";
+import { parseMonetagPostback, verifyMonetagSecret } from "@/lib/ads/monetag";
 import { adPostbackSchema } from "@/lib/validation";
 import { requireDb } from "@/lib/supabase-server";
 import { jsonError, handleError } from "@/lib/auth";
 import { env } from "@/lib/env";
 
 /**
- * Server-to-server rewarded-ad postback. Credits ONLY after signature
- * verification; the record_ad_event RPC enforces unique provider event id,
- * placement cooldown and daily cap, and credits from the placement's
- * configured points (never a client-claimed amount). No simulated rewards
- * in production.
+ * Server-to-server rewarded-ad postback. Credits ONLY after verification;
+ * the record_ad_event RPC enforces unique provider event id, placement
+ * cooldown and daily cap, and credits from the placement's configured
+ * points (never a client-claimed amount). No simulated rewards.
+ *
+ * Monetag (official scheme, docs.monetag.com/docs/postbacks): GET request
+ * with macro values in the query string, authenticated by the secret token
+ * embedded in the dashboard postback URL (Monetag does not HMAC-sign).
+ * Only `reward_event_type=valued` events credit; impression/click/retries
+ * share one ymid, used as provider_event_id so crediting is idempotent.
+ * Other providers keep the HMAC-signed JSON POST scheme.
  */
+async function handleMonetagPostback(req: NextRequest) {
+  const provider = AD_PROVIDERS.monetag;
+  if (!provider.configured) return jsonError(503, "credential_required", "Monetag is not configured yet.");
+  const pb = parseMonetagPostback(req.nextUrl.searchParams);
+  if (!verifyMonetagSecret(pb.secret, env.monetagPostbackSecret))
+    return jsonError(401, "bad_secret", "Postback secret verification failed");
+  if (env.monetagZoneId && pb.zoneId && pb.zoneId !== env.monetagZoneId)
+    return NextResponse.json({ ok: true, ignored: "zone_mismatch" });
+  // Acknowledge non-creditable events (non_valued, malformed ymid) with 200
+  // so Monetag stops retrying; nothing is recorded, so a later valued event
+  // with the same ymid can still credit.
+  if (!pb.creditable || !pb.userId)
+    return NextResponse.json({ ok: true, ignored: pb.rewardEventType || "malformed" });
+
+  const db = requireDb();
+  const { data: user } = await db.from("users").select("id,telegram_id").eq("id", pb.userId).maybeSingle();
+  if (!user) return NextResponse.json({ ok: true, ignored: "unknown_user" });
+  // When Monetag supplies the Telegram id, it must match the credited user.
+  if (pb.telegramId && String(user.telegram_id) !== pb.telegramId)
+    return NextResponse.json({ ok: true, ignored: "telegram_mismatch" });
+
+  const { data: providerRow } = await db.from("ad_providers").select("id").eq("slug", "monetag").eq("is_active", true).maybeSingle();
+  if (!providerRow) return jsonError(503, "provider_not_active", "Provider row not active in database (admin must enable it)");
+  const { data: placement } = await db.from("ad_placements").select("id").eq("provider_id", providerRow.id).eq("format", "rewarded").eq("is_active", true).limit(1).maybeSingle();
+  const { data, error } = await db.rpc("record_ad_event", {
+    p_provider_id: providerRow.id, p_placement_id: placement?.id ?? null, p_user_id: pb.userId,
+    p_provider_event_id: pb.ymid, p_event_type: "rewarded",
+    p_metadata: {
+      monetagEventType: pb.eventType, rewardEventType: pb.rewardEventType,
+      zoneId: pb.zoneId, subZoneId: pb.subZoneId, requestVar: pb.requestVar,
+      telegramId: pb.telegramId || null, estimatedPriceUsd: pb.estimatedPriceUsd,
+    },
+  });
+  if (error) throw error;
+  return NextResponse.json({ ok: true, result: data });
+}
+
 export async function POST(req: NextRequest, { params }: { params: { provider: string } }) {
   try {
+    if (params.provider === "monetag") return await handleMonetagPostback(req);
     const provider = AD_PROVIDERS[params.provider as AdProviderId];
     if (!provider) return jsonError(404, "unknown_provider", "Unknown ad provider");
     if (!provider.configured) return jsonError(503, "credential_required", `${provider.name} is not configured yet.`);
@@ -36,8 +81,13 @@ export async function POST(req: NextRequest, { params }: { params: { provider: s
     return NextResponse.json({ ok: true, result: data });
   } catch (e) { return handleError(e); }
 }
-/** Dev-only mock status, hard-gated off in production. Never credits points. */
+
 export async function GET(req: NextRequest, { params }: { params: { provider: string } }) {
+  // Monetag sends its postbacks as GET (see handleMonetagPostback).
+  if (params.provider === "monetag") {
+    try { return await handleMonetagPostback(req); } catch (e) { return handleError(e); }
+  }
+  /** Dev-only mock status, hard-gated off in production. Never credits points. */
   if (!env.devMockAds) return jsonError(404, "not_found", "Not available");
   return NextResponse.json({ ok: true, devMock: true, provider: params.provider, note: "Development only. Disabled in production. Does not credit points." });
 }
