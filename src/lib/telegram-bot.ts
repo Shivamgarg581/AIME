@@ -1,18 +1,73 @@
 import { env } from "./env";
 import { buildMiniAppLink } from "./telegram";
+
+function miniAppLink(startParam?: string) {
+  return env.telegramBotUsername
+    ? buildMiniAppLink(env.telegramBotUsername, env.telegramMiniAppShortName, startParam)
+    : env.appUrl + "/app";
+}
+
+function keyboard(startParam?: string) {
+  return {
+    inline_keyboard: [
+      [{ text: "🚀 Open AIME", url: miniAppLink(startParam) }],
+      [
+        { text: "🎯 Earn", url: miniAppLink("earn") },
+        { text: "🎮 Play", url: miniAppLink("play") },
+      ],
+      [
+        { text: "👥 Invite Friends", url: miniAppLink("referrals") },
+        { text: "🪂 Airdrop", url: miniAppLink("airdrop") },
+      ],
+    ],
+  };
+}
+
 export async function sendTelegramMessage(chatId: number, text: string, startParam?: string) {
   if (!env.telegramBotToken) return { ok: false, reason: "bot token not configured" };
-  const link = env.telegramBotUsername ? buildMiniAppLink(env.telegramBotUsername, env.telegramMiniAppShortName, startParam) : env.appUrl + "/app";
   const res = await fetch(`https://api.telegram.org/bot${env.telegramBotToken}/sendMessage`, {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, text, reply_markup: { inline_keyboard: [[{ text: "Open AIME", url: link }]] } }),
+    body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML", reply_markup: keyboard(startParam) }),
   });
   return { ok: res.ok };
 }
+
+export async function sendTelegramWelcome(chatId: number, startParam?: string) {
+  if (!env.telegramBotToken) return { ok: false, reason: "bot token not configured" };
+  const caption = [
+    "💎 <b>Welcome to AIME!</b>",
+    "",
+    "Earn genuine <b>AIME Points</b> every day:",
+    "🎯 Daily tasks & check-in",
+    "🎮 15 games",
+    "📺 Rewarded ads",
+    "👥 Referral rewards",
+    "",
+    "🏆 Climb ranks, join <b>Season 1</b> and share real ecosystem rewards.",
+    "",
+    "<i>Points are not cryptocurrency yet. Future rewards depend on real settled revenue and published rules. No guaranteed earnings.</i>",
+    "",
+    "👇 Tap <b>Open AIME</b> to start",
+  ].join("\n");
+  const res = await fetch(`https://api.telegram.org/bot${env.telegramBotToken}/sendPhoto`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      chat_id: chatId,
+      photo: env.appUrl + "/designer/aime-coin.png",
+      caption,
+      parse_mode: "HTML",
+      reply_markup: keyboard(startParam),
+    }),
+  });
+  if (!res.ok) return sendTelegramMessage(chatId, caption, startParam);
+  return { ok: true };
+}
+
 export const BOT_COMMANDS: Record<string, string> = {
-  "/start": "Welcome to AIME. Earn points from tasks, games and referrals. Points are not cryptocurrency yet; a future airdrop depends on real settled revenue and published rules. No guaranteed earnings.",
-  "/earn": "Open AIME -> Earn for today's tasks, check-in, quizzes and rewarded ads (when an ad provider is live).",
-  "/airdrop": "Open AIME -> Airdrop for season status, eligibility and your estimate. Estimates are not guarantees and no token price exists yet.",
-  "/invite": "Open AIME -> Profile -> Referrals for your personal invite link and QR code.",
-  "/help": "AIME help: points come from verified activity. Never share your seed phrase, private key or OTP with anyone claiming to be AIME.",
+  "/start": "💎 <b>Welcome to AIME!</b>\n\nEarn genuine points from tasks, games, ads and referrals.\n\n<i>Points are not cryptocurrency yet; future rewards depend on real settled revenue and published rules. No guaranteed earnings.</i>",
+  "/earn": "🎯 <b>Earn today</b>\n\nOpen AIME → Earn for daily check-in, tasks, quizzes and rewarded ads.",
+  "/play": "🎮 <b>Play & earn</b>\n\nOpen AIME → Play for 15 games, including Cyber Runner. Beat your best score!",
+  "/airdrop": "🪂 <b>Airdrop</b>\n\nOpen AIME → Airdrop for season status, eligibility and your estimate. Estimates are not guarantees and no token price exists yet.",
+  "/invite": "👥 <b>Invite friends</b>\n\nOpen AIME → Profile → Referrals for your personal invite link and QR code. Earn when friends stay active.",
+  "/help": "🆘 <b>AIME help</b>\n\nPoints come from verified activity only. Never share your seed phrase, private key or OTP with anyone claiming to be AIME. Support is inside the app: Profile → Help.",
 };
