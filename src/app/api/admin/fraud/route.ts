@@ -4,10 +4,12 @@ import { requireDb } from "@/lib/supabase-server";
 export const dynamic = "force-dynamic";
 export async function GET() {
   try { await requireAdmin(); const db = requireDb();
-    const [{ data: reports }, { data: referrals }] = await Promise.all([
+    const [{ data: reports }, { data: referrals }, { data: auditLogs }] = await Promise.all([
       db.from("fraud_reports").select("*").order("created_at", { ascending: false }).limit(100),
-      db.from("referrals").select("*").order("created_at", { ascending: false }).limit(100)]);
-    return NextResponse.json({ ok: true, fraudReports: reports ?? [], referrals: referrals ?? [] });
+      db.from("referrals").select("*").order("created_at", { ascending: false }).limit(100),
+      db.from("audit_logs").select("*").order("created_at", { ascending: false }).limit(30)]);
+    return NextResponse.json({ ok: true, fraudReports: reports ?? [], referrals: referrals ?? [],
+      auditLogs: auditLogs ?? [] });
   } catch (e) { return handleAuthError(e); }
 }
 export async function PATCH(req: NextRequest) {

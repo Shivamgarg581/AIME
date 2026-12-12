@@ -10,6 +10,8 @@ import type { ReactNode } from "react";
  */
 export interface GameProps {
   onComplete: (score: number, detail?: string) => void;
+  /** Optional: leave without completing (e.g. Cyber Runner pause exit). */
+  onExit?: () => void;
 }
 
 export const choiceCls =

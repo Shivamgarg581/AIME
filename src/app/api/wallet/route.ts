@@ -22,3 +22,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, wallet: data, challenge, note: "Sign this exact message with your wallet, then POST /api/wallet/verify with signatureBase64. Never share seed phrase/private key. Devnet preparation only." });
   } catch (e) { return handleAuthError(e); }
 }
+
+/** My saved Solana wallet (public address + verification state only). */
+export async function GET() {
+  try {
+    const s = requireSession(); const db = requireDb();
+    const { data } = await db.from("wallet_addresses")
+      .select("address,network,ownership_verified,verified_at,created_at")
+      .eq("user_id", s.userId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    return NextResponse.json({ ok: true, wallet: data ?? null, cluster: "devnet",
+      note: "Devnet preparation only. No mainnet token exists yet. Never share seed phrase/private key." });
+  } catch (e) { return handleAuthError(e); }
+}

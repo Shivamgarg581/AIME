@@ -1,19 +1,24 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { postJson } from "./ui";
 declare global { interface Window { Telegram?: { WebApp?: any } } }
-/** Initializes Telegram Mini App, applies theme/safe-area, exchanges initData for a server session. */
+/**
+ * Initializes Telegram Mini App, applies theme/safe-area, exchanges initData
+ * for a server session. Renders nothing (designer shell has no status line);
+ * screens react to the aime:auth / aime:auth-error window events instead, so
+ * data fetched before auto-auth completes reloads once signed in.
+ */
 export default function TelegramInit() {
-  const [status, setStatus] = useState<string>("");
   useEffect(() => {
     const tg = window.Telegram?.WebApp;
-    if (!tg) { setStatus("Open inside Telegram to sign in automatically. In a normal browser, account features stay locked."); return; }
+    if (!tg) return;
     tg.ready(); tg.expand();
     document.documentElement.style.setProperty("--tg-safe-top", `${tg.safeAreaInset?.top ?? 0}px`);
     document.documentElement.style.setProperty("--tg-safe-bottom", `${tg.safeAreaInset?.bottom ?? 0}px`);
     if (tg.initData) postJson("/api/auth/telegram", { initData: tg.initData }).then(({ json }) => {
-      setStatus(json.ok ? `Signed in as @${json.user?.username ?? json.user?.telegramId}` : (json.message ?? "Sign-in failed"));
-    });
+      if (json.ok) window.dispatchEvent(new CustomEvent("aime:auth", { detail: json.user }));
+      else window.dispatchEvent(new CustomEvent("aime:auth-error", { detail: json.message ?? "Sign-in failed" }));
+    }).catch(() => window.dispatchEvent(new CustomEvent("aime:auth-error", { detail: "Sign-in failed" })));
   }, []);
-  return status ? <p className="px-4 pt-2 text-center text-xs text-white/60">{status}</p> : null;
+  return null;
 }

@@ -169,14 +169,14 @@ export const GAMES_META: GameMeta[] = [
   },
   {
     id: "maze-runner",
-    title: "Maze Runner",
-    tagline: "Guide the runner through the maze to the flag.",
+    title: "Cyber Runner",
+    tagline: "Dodge obsidian barriers and collect AIME Coins.",
     instructions: [
-      "Move with the arrow keys / WASD, or the on-screen buttons.",
-      "Reach the flag 🏁. Walls block your path.",
-      "Fewer steps and a faster time mean a higher score.",
+      "Tap Left, Center, or Right lanes to dodge obsidian barriers.",
+      "Collect AIME Coins to build your run multiplier and score.",
+      "You have 3 lives. Skill-based rewards only — no entry fees or wagering.",
     ],
-    scoring: "Starts at 1000, minus 4 per step and 5 per second (minimum 100).",
+    scoring: "Distance plus coins, multiplied as you collect. Maximum score 900.",
   },
 ];
 

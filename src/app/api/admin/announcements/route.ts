@@ -19,3 +19,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, announcement: data });
   } catch (e) { return handleAuthError(e); }
 }
+
+export async function PATCH(req: NextRequest) {
+  try { const admin = await requireAdmin(); const db = requireDb();
+    const body = await req.json();
+    if (!body.id || !["draft", "published", "archived"].includes(body.status))
+      return NextResponse.json({ ok: false, code: "bad_status" }, { status: 400 });
+    const patch: Record<string, unknown> = { status: body.status, updated_at: new Date().toISOString() };
+    if (body.status === "published") patch.published_at = new Date().toISOString();
+    if (body.isPinned !== undefined) patch.is_pinned = Boolean(body.isPinned);
+    const { data, error } = await db.from("announcements").update(patch).eq("id", body.id).select("*").single();
+    if (error) throw error;
+    await audit(admin.userId, "announcement.update", "announcements", body.id, patch);
+    return NextResponse.json({ ok: true, announcement: data });
+  } catch (e) { return handleAuthError(e); }
+}

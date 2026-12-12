@@ -1,0 +1,77 @@
+import { NextResponse } from "next/server";
+import { requireSession, handleAuthError } from "@/lib/auth";
+import { requireDb } from "@/lib/supabase-server";
+import { AD_PROVIDERS, AD_REWARD_POINTS, AD_COOLDOWN_SECONDS, AD_DAILY_CAP, type AdProviderId } from "@/lib/ads/providers";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * Rewarded-ad center status: which providers are really live (env
+ * credentials configured AND provider row + rewarded placement active in
+ * DB), the placement's real reward/cooldown/daily-cap, today's verified
+ * rewarded count and recent ad rewards from the ledger. When nothing is
+ * configured the center shows the honest unavailable state — rewards are
+ * credited only by verified provider postbacks, never simulated.
+ */
+export async function GET() {
+  try {
+    const s = requireSession(); const db = requireDb();
+    const startOfToday = new Date(); startOfToday.setHours(0, 0, 0, 0);
+
+    const [{ data: providerRows }, { data: placements }, { data: todayEvents }, { data: recentRewards }] =
+      await Promise.all([
+        db.from("ad_providers").select("id,slug,name,is_active"),
+        db.from("ad_placements").select("*").eq("format", "rewarded"),
+        db.from("ad_events").select("id,provider_id,points_awarded,created_at")
+          .eq("user_id", s.userId).eq("event_type", "rewarded")
+          .gte("created_at", startOfToday.toISOString()).order("created_at", { ascending: false }),
+        db.from("points_ledger").select("id,reason,amount_points,status,created_at")
+          .eq("user_id", s.userId).eq("source_type", "ad")
+          .order("created_at", { ascending: false }).limit(10),
+      ]);
+
+    const providers = (Object.keys(AD_PROVIDERS) as AdProviderId[]).map((id) => {
+      const meta = AD_PROVIDERS[id];
+      const row = (providerRows ?? []).find((p: any) => p.slug === id);
+      const placement = (placements ?? []).find((p: any) => p.provider_id === row?.id);
+      const available = Boolean(meta.configured && row?.is_active && placement?.is_active);
+      return {
+        id, name: meta.name,
+        configured: meta.configured,
+        dbActive: Boolean(row?.is_active),
+        placementActive: Boolean(placement?.is_active),
+        available,
+        rewardPoints: Number(placement?.points_reward ?? AD_REWARD_POINTS),
+        cooldownSeconds: Number(placement?.cooldown_seconds ?? AD_COOLDOWN_SECONDS),
+        dailyCap: placement?.daily_cap ?? AD_DAILY_CAP,
+        todayCount: (todayEvents ?? []).filter((e: any) => e.provider_id === row?.id).length,
+      };
+    });
+
+    const live = providers.filter((p) => p.available);
+    const primary = live[0] ?? null;
+    const todayCount = (todayEvents ?? []).length;
+    const dailyCap = primary?.dailyCap ?? AD_DAILY_CAP;
+    const lastRewardAt = (todayEvents ?? [])[0]?.created_at ?? null;
+    const cooldownSeconds = primary?.cooldownSeconds ?? AD_COOLDOWN_SECONDS;
+    const nextAvailableAt = lastRewardAt
+      ? new Date(new Date(lastRewardAt).getTime() + cooldownSeconds * 1000).toISOString() : null;
+
+    return NextResponse.json({
+      ok: true,
+      providers,
+      anyAvailable: live.length > 0,
+      rewardPoints: primary?.rewardPoints ?? AD_REWARD_POINTS,
+      cooldownSeconds, dailyCap, todayCount,
+      remainingToday: Math.max(0, dailyCap - todayCount),
+      lastRewardAt, nextAvailableAt,
+      recentRewards: (recentRewards ?? []).map((r: any) => ({
+        id: r.id, title: r.reason, amount: Number(r.amount_points),
+        status: r.status, createdAt: r.created_at,
+      })),
+      note: live.length
+        ? "Points credit only after the ad provider verifies completion on our server (cooldown + daily cap apply)."
+        : "No ad provider is connected yet, so no ad rewards are simulated. Once Monetag/AdsGram is configured and activated, verified completions will credit points here.",
+    });
+  } catch (e) { return handleAuthError(e); }
+}

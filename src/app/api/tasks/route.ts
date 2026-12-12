@@ -6,21 +6,37 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const s = requireSession(); const db = requireDb();
-    const [{ data: tasks }, { data: categories }, { data: completions }] = await Promise.all([
+    const [{ data: tasks }, { data: categories }, { data: completions },
+      { data: submissions }, { data: checkins }, { data: user },
+      { data: checkinSetting }, { data: seasonRows }] = await Promise.all([
       db.from("tasks").select("*").eq("status", "active").order("sort_order"),
       db.from("task_categories").select("*").eq("is_active", true).order("sort_order"),
-      db.from("task_completions").select("task_id,period_key,completed_at").eq("user_id", s.userId),
+      db.from("task_completions").select("task_id,period_key,points_awarded,completed_at").eq("user_id", s.userId),
+      db.from("task_submissions").select("id,task_id,status,review_note,created_at,reviewed_at")
+        .eq("user_id", s.userId).order("created_at", { ascending: false }),
+      db.from("checkins").select("checkin_date,streak_day,points_awarded")
+        .eq("user_id", s.userId).order("checkin_date", { ascending: false }).limit(40),
+      db.from("users").select("points_balance,pending_points").eq("id", s.userId).maybeSingle(),
+      db.from("settings").select("value").eq("key", "checkin_rewards").maybeSingle(),
+      db.from("seasons").select("slug,name,status").in("status", ["active", "planned"])
+        .order("created_at", { ascending: false }).limit(1),
     ]);
-    const catSlug = new Map((categories ?? []).map((c: any) => [c.id, c.slug]));
+    const catById = new Map((categories ?? []).map((c: any) => [c.id, c]));
     const safe = (tasks ?? []).map((t: any) => {
       const cfg = { ...(t.config ?? {}) }; delete cfg.answers; delete cfg.correctIndex; delete cfg.verificationCode;
+      const cat = catById.get(t.category_id);
       return { id: t.id, slug: t.slug, title: t.title, description: t.description, type: t.task_type,
-        category_slug: catSlug.get(t.category_id) ?? t.task_type, points: t.points_reward,
+        category_slug: cat?.slug ?? t.task_type, category_name: cat?.name ?? null, category_icon: cat?.icon ?? null,
+        points: t.points_reward, requires_proof: Boolean(t.requires_proof),
         verification: t.verification_mode === "manual" ? "review" : t.verification_mode,
         period: t.frequency, url: t.external_url, estimated_minutes: cfg.estimatedMinutes ?? null,
         sponsor: cfg.sponsor ?? null, config: cfg };
     });
-    return NextResponse.json({ ok: true, tasks: safe, categories: categories ?? [], completions: completions ?? [] });
+    return NextResponse.json({ ok: true, tasks: safe, categories: categories ?? [],
+      completions: completions ?? [], submissions: submissions ?? [], checkins: checkins ?? [],
+      user: user ?? { points_balance: 0, pending_points: 0 },
+      checkinRewards: checkinSetting?.value ?? { base_points: 10, streak_bonus_per_day: 2, max_streak_bonus: 20 },
+      season: seasonRows?.[0] ?? null });
   } catch (e) { return handleAuthError(e); }
 }
 const completeSchema = z.object({ taskId: z.string().uuid(), answers: z.array(z.number().int()).optional(), submission: z.string().max(4000).optional() });

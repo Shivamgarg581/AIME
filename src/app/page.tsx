@@ -1,36 +1,115 @@
 import Link from "next/link";
-const BOT = process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME;
-export default function WebsiteHome() {
-  return <main className="mx-auto max-w-5xl px-5 py-10">
-    <nav className="flex items-center justify-between"><span className="text-2xl font-black"><span className="grad-text">AIME</span></span>
-      <div className="flex gap-4 text-sm text-white/70"><Link href="/earn-info">How to earn</Link><Link href="/transparency">Transparency</Link><Link href="/advertiser">Advertisers</Link><Link href="/app" className="grad-btn rounded-lg px-3 py-1.5 font-semibold text-white">Open Mini App</Link></div></nav>
-    <section className="py-16 text-center">
-      <p className="text-sm uppercase tracking-widest text-aime-blue">Rewards ecosystem · Points first · Revenue-funded</p>
-      <h1 className="mt-3 text-5xl font-black leading-tight">Earn <span className="grad-text">AIME Points</span><br/>from real activity.</h1>
-      <p className="mx-auto mt-4 max-w-2xl text-white/70">Tasks, quizzes, skill games, referrals and rewarded ads. A fixed share of actual settled platform revenue funds the community reserve for a future airdrop. Points are not cryptocurrency yet, and earnings are never guaranteed.</p>
-      <div className="mt-6 flex justify-center gap-3">
-        <Link href="/app" className="grad-btn rounded-xl px-6 py-3 font-bold">Launch AIME</Link>
-        {BOT ? <a href={`https://t.me/${BOT}`} className="glass rounded-xl px-6 py-3 font-bold">Open in Telegram</a>
-             : <span className="glass rounded-xl px-6 py-3 text-white/50">Telegram bot: launching soon</span>}
-      </div>
-    </section>
-    <section className="grid gap-4 md:grid-cols-3">
-      {[["Earn","Daily check-in, missions, surveys, quizzes, sponsored tasks and redeem codes — admin can add new methods without code changes."],
-        ["Play","15 skill-based games with personal records and server-validated scoring. No wagering."],
-        ["Airdrop","Seasons with published eligibility, snapshot and allocation from the real community reserve — 50% of settled net revenue by default."]]
-        .map(([t, d]) => <div key={t} className="glass rounded-2xl p-5"><h2 className="text-lg font-bold">{t}</h2><p className="mt-1 text-sm text-white/70">{d}</p></div>)}
-    </section>
-    <section className="glass mt-8 rounded-2xl p-6">
-      <h2 className="text-xl font-bold">Roadmap</h2>
-      <ol className="mt-3 space-y-2 text-sm text-white/75">
-        <li>1. Platform + points + tasks + games (this build)</li>
-        <li>2. Telegram launch, ad monetization, community reserve starts from settled revenue</li>
-        <li>3. Seasons, referrals at scale, advertiser campaigns</li>
-        <li>4. Token readiness: tokenomics, security + legal review, Solana devnet testing</li>
-        <li>5. Airdrop only when published readiness milestones are met — no fake countdown</li>
-      </ol>
-      <p className="mt-4 text-xs text-white/50">No token is deployed, no token price exists, and no profit is promised. See <Link className="text-aime-blue" href="/transparency">transparency</Link>.</p>
-    </section>
-    <footer className="flex gap-4 py-10 text-sm text-white/50"><Link href="/app/terms">Terms</Link><Link href="/app/privacy">Privacy</Link><Link href="/app/help">Support</Link></footer>
-  </main>;
+import WebsiteShell from "@/components/WebsiteShell";
+import { getPublicData, BOT_URL } from "@/lib/public-data";
+
+export const dynamic = "force-dynamic";
+
+/** Designer: aime_official_public_website.html — layout/classes/copy verbatim.
+ *  Deviations only where required: lh3 images -> /designer assets, mock 40%
+ *  reserve -> real allocation_bps, links wired to real routes/bot. */
+export default async function WebsiteHome() {
+  const data = await getPublicData();
+  const communityPct = Math.round((data.allocationBps.community ?? 5000) / 100);
+  const seasonLabel = data.seasonName ? data.seasonName.toUpperCase() : "SEASON 1 · GENESIS";
+  return (
+    <WebsiteShell>
+      <section className="max-w-6xl mx-auto px-gutter-lg py-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-center">
+        <div className="lg:col-span-7 flex flex-col gap-gutter-lg">
+          <span className="self-start px-gutter-md py-gutter-xs rounded-full bg-dark-surface-container border border-dark-outline-variant">
+            <span className="font-label text-label-md text-brand-lime">BUILT FOR TELEGRAM &amp; SOLANA</span>
+          </span>
+          <h1 className="font-headline text-display-lg tracking-tight text-balance">
+            EARN GENUINE POINTS. SHARE REAL ECOSYSTEM REWARDS.
+          </h1>
+          <p className="font-body text-body-lg text-dark-on-surface-variant max-w-prose">
+            AIME turns verified tasks, voluntary rewarded ads, and skill-based arcade games into a sustainable, revenue-funded community reserve ahead of the $AIME Solana launch.
+          </p>
+          <div className="flex flex-wrap items-center gap-gutter-md">
+            <a href={BOT_URL} className="px-gutter-xl py-gutter-md rounded-full bg-dark-secondary-container text-dark-on-secondary-container inline-flex items-center gap-gutter-sm">
+              <span className="font-label text-label-lg">Start Earning on Telegram</span>
+            </a>
+            <a href="#airdrop" className="px-gutter-xl py-gutter-md rounded-full bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface">
+              <span className="font-label text-label-lg">Explore Season 1</span>
+            </a>
+          </div>
+        </div>
+        <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-gutter-md">
+          <div className="rounded-2xl bg-light-primary p-gutter-lg text-light-on-primary flex items-center gap-gutter-md">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/designer/aime-coin.png" alt="AIME Mascot" className="w-24 h-24 rounded-xl object-cover shrink-0" />
+            <div className="flex flex-col gap-1">
+              <span className="font-label text-label-sm">{seasonLabel}</span>
+              <h2 className="font-headline text-title-lg">No Daily Points Cap</h2>
+              <p className="font-body text-body-md">Earn through tasks, ads &amp; 15 arcade games.</p>
+            </div>
+          </div>
+          <div className="rounded-2xl bg-light-surface-container-lowest text-light-on-surface p-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div>
+              <span className="font-label text-label-sm text-light-primary">TRANSPARENT RESERVE</span>
+              <h2 className="font-headline text-title-lg">{communityPct}% Settled Revenue</h2>
+              <p className="font-body text-body-md text-light-on-surface-variant">Allocated to community airdrop rewards.</p>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/designer/aime-coin.png" alt="AIME Coin" className="w-16 h-16 rounded-full object-cover shrink-0" />
+          </div>
+        </div>
+      </section>
+
+      <section id="earn" className="max-w-6xl mx-auto px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg border-t border-dark-outline-variant">
+        <div className="flex flex-wrap items-end justify-between gap-gutter-md">
+          <div>
+            <span className="font-label text-label-sm text-brand-lime">EARNING ECOSYSTEM</span>
+            <h2 className="font-headline text-headline-lg">Four Pillars of AIME Points</h2>
+          </div>
+          <Link href="/app/earn" className="font-label text-label-lg text-dark-primary">Open Earn Hub →</Link>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-gutter-md">
+          <div className="rounded-xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+            <span className="material-symbols-outlined text-brand-lime text-[26px]">smart_display</span>
+            <h3 className="font-title text-title-md">Voluntary Ads</h3>
+            <p className="font-body text-body-md text-dark-on-surface-variant">Watch sponsored spotlights that directly fund the reward reserve.</p>
+          </div>
+          <div className="rounded-xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+            <span className="material-symbols-outlined text-dark-primary text-[26px]">task_alt</span>
+            <h3 className="font-title text-title-md">Partner Quests</h3>
+            <p className="font-body text-body-md text-dark-on-surface-variant">Verified product tests, surveys, and educational quizzes.</p>
+          </div>
+          <div className="rounded-xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+            <span className="material-symbols-outlined text-brand-cyan text-[26px]">sports_esports</span>
+            <h3 className="font-title text-title-md">15 Arcade Games</h3>
+            <p className="font-body text-body-md text-dark-on-surface-variant">Skill-based tournaments with zero wagering or entry fees.</p>
+          </div>
+          <div className="rounded-xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+            <span className="material-symbols-outlined text-brand-gold text-[26px]">group_add</span>
+            <h3 className="font-title text-title-md">Verified Referrals</h3>
+            <p className="font-body text-body-md text-dark-on-surface-variant">Invite real community members and earn milestone bonuses.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="airdrop" className="max-w-6xl mx-auto px-gutter-lg py-gutter-xl border-t border-dark-outline-variant">
+        <div id="roadmap" className="rounded-2xl bg-dark-surface-container border border-dark-outline-variant p-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-center">
+          <div className="lg:col-span-7 flex flex-col gap-gutter-md">
+            <span className="font-label text-label-sm text-dark-primary">MILESTONE-BASED LAUNCH</span>
+            <h2 className="font-headline text-headline-lg">Sustainable Tokenomics on Solana</h2>
+            <p className="font-body text-body-md text-dark-on-surface-variant">
+              AIME Points are off-chain reward credits—not cryptocurrency. $AIME token launch and airdrop distribution occur only after revenue, security audit, and legal milestones are verified.
+            </p>
+            <p className="font-body text-body-md text-dark-on-surface-variant">
+              Community reserve today:{" "}
+              <span className="font-label text-label-lg text-brand-gold tabular-nums">
+                ${(data.reserveMinor / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}
+              </span>{" "}
+              from settled revenue. Points and rewards are never guaranteed.{" "}
+              <Link href="/transparency" className="text-dark-primary">See transparency →</Link>
+            </p>
+          </div>
+          <div className="lg:col-span-5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/designer/aime-coin.png" alt="AIME Solana Reserve" className="w-full h-48 object-cover rounded-xl border border-dark-outline-variant" />
+          </div>
+        </div>
+      </section>
+    </WebsiteShell>
+  );
 }

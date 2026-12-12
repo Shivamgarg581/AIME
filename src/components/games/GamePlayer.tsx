@@ -20,10 +20,10 @@ import {
 import {
   EmojiMatch,
   LogicGrid,
-  MazeRunner,
   SpeedSort,
   TypingRush,
 } from "./games-c";
+import { CyberRunner } from "./cyber-runner";
 import { ghostBtnCls, primaryBtnCls } from "./shared";
 import type { GameProps } from "./shared";
 import { formatDuration } from "./utils";
@@ -32,6 +32,7 @@ export type GameResult = {
   gameId: string;
   score: number;
   durationMs: number;
+  detail?: string;
 };
 
 export const GAME_IDS: string[] = GAMES_META.map((game) => game.id);
@@ -51,7 +52,7 @@ const GAME_COMPONENTS: Record<string, ComponentType<GameProps>> = {
   "emoji-match": EmojiMatch,
   "logic-grid": LogicGrid,
   "typing-rush": TypingRush,
-  "maze-runner": MazeRunner,
+  "maze-runner": CyberRunner,
 };
 
 const GAME_ICONS: Record<string, string> = {
@@ -91,11 +92,20 @@ interface FinishedRun {
 export function GamePlayer({
   gameId,
   onFinish,
+  chrome = true,
+  onExit,
 }: {
   gameId: string;
   onFinish: (r: GameResult) => void;
+  /**
+   * When false, the parent owns intro/results screens (designer Cyber
+   * Runner details + results) and the game starts immediately; only the
+   * playable game itself is rendered. Default preserves original behaviour.
+   */
+  chrome?: boolean;
+  onExit?: () => void;
 }) {
-  const [phase, setPhase] = useState<Phase>("intro");
+  const [phase, setPhase] = useState<Phase>(chrome ? "intro" : "playing");
   const [runId, setRunId] = useState(0);
   const [finishedRun, setFinishedRun] = useState<FinishedRun | null>(null);
   const startRef = useRef(0);
@@ -111,10 +121,11 @@ export function GamePlayer({
 
   // Switching to a different game resets back to its instructions.
   useEffect(() => {
-    setPhase("intro");
+    setPhase(chrome ? "intro" : "playing");
+    if (!chrome) startRef.current = Date.now();
     setFinishedRun(null);
     reportedRef.current = false;
-  }, [gameId]);
+  }, [gameId, chrome]);
 
   const start = useCallback(() => {
     reportedRef.current = false;
@@ -132,7 +143,7 @@ export function GamePlayer({
       const finalScore = Math.max(0, Math.round(score));
       setFinishedRun({ score: finalScore, detail, durationMs });
       setPhase("finished");
-      onFinishRef.current({ gameId, score: finalScore, durationMs });
+      onFinishRef.current({ gameId, score: finalScore, durationMs, detail });
     },
     [gameId],
   );
@@ -153,6 +164,12 @@ export function GamePlayer({
         </p>
       </section>
     );
+  }
+
+  if (!chrome) {
+    return phase === "playing"
+      ? <GameComponent key={`${gameId}-${runId}`} onComplete={handleComplete} onExit={onExit} />
+      : null;
   }
 
   return (
