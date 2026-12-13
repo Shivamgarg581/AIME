@@ -53,7 +53,7 @@ export default async function Transparency() {
               Points are recorded in an append-only ledger. Users cannot edit their own points or financial data.
             </p>
             <p className="font-body text-body-md text-dark-on-surface-variant">
-              No mainnet token is deployed. No token price, supply, conversion ratio or launch date is finalized. Any season date change is announced publicly with a reason.
+              The AIME token's reported Mainnet mint is published. Token circulation and airdrop distribution are separate milestones; there is no established market price or points-to-token conversion ratio. Any season date change is announced publicly with a reason.
             </p>
             <p className="font-body text-body-md text-dark-on-surface-variant">
               Live reserve and distribution reports appear here from real settled revenue only — we do not publish invented numbers, and rewards are funded only by real settled revenue.

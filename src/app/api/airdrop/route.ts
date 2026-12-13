@@ -39,6 +39,6 @@ export async function GET() {
       allocationBps: allocationSetting?.value ?? null,
       wallet: wallet ?? null,
       claim: allocation ?? null, // null = no snapshot/allocation yet, claim locked
-      disclaimer: "Estimate only, based on real settled revenue. No launch or snapshot date is confirmed. No mainnet $AIME token exists yet." });
+      disclaimer: "Estimate only, based on real settled revenue. No launch or snapshot date is confirmed. The AIME token exists on Mainnet, but user claims are not enabled and no market price is established." });
   } catch (e) { return handleAuthError(e); }
 }

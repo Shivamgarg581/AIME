@@ -41,12 +41,12 @@ describe("isValidSolanaAddress", () => {
     expect(decodeBase58("0")).toBeNull();
   });
 
-  it("builds an ownership challenge mentioning address, nonce and devnet", () => {
+  it("builds an ownership challenge mentioning address, nonce and Mainnet", () => {
     const message = buildOwnershipChallenge(USDC_MINT, "nonce-12345678");
     expect(message).toContain(USDC_MINT);
     expect(message).toContain("nonce-12345678");
-    expect(message).toMatch(/devnet/i);
-    expect(message).toMatch(/no mainnet/i);
+    expect(message).toMatch(/mainnet/i);
+    expect(message).toMatch(/no transaction/i);
     expect(() => buildOwnershipChallenge("not-an-address", "nonce-12345678")).toThrow();
     expect(() => buildOwnershipChallenge(USDC_MINT, "short")).toThrow();
   });

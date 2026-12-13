@@ -19,6 +19,7 @@ import {
 } from "@solana/spl-token";
 import { createInitializeInstruction, pack } from "@solana/spl-token-metadata";
 import { requireAdmin, handleAuthError } from "@/lib/auth";
+import { AIME_MINT_ADDRESS } from "@/lib/public-data";
 import {
   AIME_TOKEN,
   MAINNET_GENESIS_HASH,
@@ -90,6 +91,15 @@ function buildTx2(args: {
 export async function POST(req: NextRequest) {
   try {
     await requireAdmin();
+    // AIME has already been issued. Block any second mint-creation workflow.
+    // This does not affect the existing token, treasury, or normal wallet operations.
+    if (AIME_MINT_ADDRESS || process.env.NEXT_PUBLIC_AIME_MINT_ADDRESS) {
+      return NextResponse.json({
+        ok: false, code: "token_already_deployed",
+        message: "AIME already has a Mainnet mint. Token creation is disabled to prevent accidental duplicate issuance.",
+        mintAddress: AIME_MINT_ADDRESS,
+      }, { status: 409 });
+    }
     const body = await req.json().catch(() => ({}));
     const decimals =
       body.decimals === undefined ? AIME_TOKEN.decimals : Number(body.decimals);
