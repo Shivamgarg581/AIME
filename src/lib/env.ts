@@ -3,7 +3,7 @@ export const env = {
   supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
   supabaseAnonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "",
   supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY ?? "",
-  telegramBotToken: process.env.TELEGRAM_BOT_TOKEN ?? "",
+  telegramBotToken: (process.env.TELEGRAM_BOT_TOKEN ?? "").trim(),
   telegramBotUsername: process.env.NEXT_PUBLIC_TELEGRAM_BOT_USERNAME ?? "",
   telegramMiniAppShortName: process.env.NEXT_PUBLIC_TELEGRAM_MINI_APP_SHORT_NAME ?? "app",
   telegramWebhookSecret: process.env.TELEGRAM_WEBHOOK_SECRET ?? "",
