@@ -35,7 +35,8 @@ async function handleMonetagPostback(req: NextRequest) {
     return NextResponse.json({ ok: true, ignored: pb.rewardEventType || "malformed" });
 
   const db = requireDb();
-  const { data: user } = await db.from("users").select("id,telegram_id").eq("id", pb.userId).maybeSingle();
+  const { data: user, error: userError } = await db.from("users").select("id,telegram_id").eq("id", pb.userId).maybeSingle();
+  if (userError) throw userError;
   if (!user) return NextResponse.json({ ok: true, ignored: "unknown_user" });
   // When Monetag supplies the Telegram id, it must match the credited user.
   if (pb.telegramId && String(user.telegram_id) !== pb.telegramId)
@@ -43,9 +44,11 @@ async function handleMonetagPostback(req: NextRequest) {
 
   const { data: providerRow } = await db.from("ad_providers").select("id").eq("slug", "monetag").eq("is_active", true).maybeSingle();
   if (!providerRow) return jsonError(503, "provider_not_active", "Provider row not active in database (admin must enable it)");
-  const { data: placement } = await db.from("ad_placements").select("id").eq("provider_id", providerRow.id).eq("format", "rewarded").eq("is_active", true).limit(1).maybeSingle();
+  const { data: placement, error: placementError } = await db.from("ad_placements").select("id").eq("provider_id", providerRow.id).eq("format", "rewarded").eq("is_active", true).limit(1).maybeSingle();
+  if (placementError) throw placementError;
+  if (!placement) return jsonError(503, "placement_not_active", "Rewarded placement not configured");
   const { data, error } = await db.rpc("record_ad_event", {
-    p_provider_id: providerRow.id, p_placement_id: placement?.id ?? null, p_user_id: pb.userId,
+    p_provider_id: providerRow.id, p_placement_id: placement.id, p_user_id: pb.userId,
     p_provider_event_id: pb.ymid, p_event_type: "rewarded",
     p_metadata: {
       monetagEventType: pb.eventType, rewardEventType: pb.rewardEventType,
@@ -92,9 +95,11 @@ export async function POST(req: NextRequest, { params }: { params: { provider: s
     const db = requireDb();
     const { data: providerRow } = await db.from("ad_providers").select("id").eq("slug", provider.id).eq("is_active", true).maybeSingle();
     if (!providerRow) return jsonError(503, "provider_not_active", "Provider row not active in database (admin must enable it)");
-    const { data: placement } = await db.from("ad_placements").select("id").eq("provider_id", providerRow.id).eq("format", "rewarded").eq("is_active", true).limit(1).maybeSingle();
-    const { data, error } = await db.rpc("record_ad_event", {
-      p_provider_id: providerRow.id, p_placement_id: placement?.id ?? null, p_user_id: body.userId,
+    const { data: placement, error: placementError } = await db.from("ad_placements").select("id").eq("provider_id", providerRow.id).eq("format", "rewarded").eq("is_active", true).limit(1).maybeSingle();
+    if (placementError) throw placementError;
+  if (!placement) return jsonError(503, "placement_not_active", "Rewarded placement not configured");
+  const { data, error } = await db.rpc("record_ad_event", {
+      p_provider_id: providerRow.id, p_placement_id: placement.id, p_user_id: body.userId,
       p_provider_event_id: body.transactionId, p_event_type: "rewarded",
       p_metadata: { revenueMinor: body.revenueMinor ?? null, currency: body.currency ?? null },
     });

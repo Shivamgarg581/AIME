@@ -17,13 +17,14 @@ export function createSessionToken(userId: string, telegramId: number): string {
 }
 export function verifySessionToken(token: string | undefined): SessionPayload | null {
   if (!token || !env.sessionSecret) return null;
+  if (token.length > 4096 || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) return null;
   const [body, sig] = token.split(".");
   if (!body || !sig) return null;
   const expected = sign(body);
   if (sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
   try {
     const payload = JSON.parse(Buffer.from(body, "base64url").toString()) as SessionPayload;
-    if (payload.exp < Math.floor(Date.now() / 1000)) return null;
+    if (!payload || typeof payload.userId !== "string" || !payload.userId || !Number.isSafeInteger(payload.telegramId) || payload.telegramId <= 0 || !Number.isSafeInteger(payload.exp) || payload.exp <= Math.floor(Date.now() / 1000)) return null;
     return payload;
   } catch { return null; }
 }
