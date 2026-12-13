@@ -17,7 +17,7 @@ channel/group handles with final usernames once created.
 > 🚀 Start: @OfficialAimeBot → tap **Open**
 > 🌐 https://aimecrypto.vercel.app
 >
-> ⚠️ Admins never DM first. No guaranteed earnings — real product, real rules.
+> ⚠️ Admins never DM first. Rewards from real settled revenue, shared by points — real product, real rules.
 
 ## Post 2 — Official links (pin this)
 

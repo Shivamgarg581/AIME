@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     const banned = containsBannedPhrase(`${title}\n${text}`);
     if (banned)
       return NextResponse.json(
-        { ok: false, code: "banned_phrase", message: `Copy contains a banned promise phrase: "${banned}". AIME never promises guaranteed earnings.` },
+        { ok: false, code: "banned_phrase", message: `Copy contains a banned promise phrase: "${banned}". AIME rewards come only from real settled revenue.` },
         { status: 400 },
       );
     const { data, error } = await db.from("content_drafts").insert({

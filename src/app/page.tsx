@@ -100,7 +100,7 @@ export default async function WebsiteHome() {
               <span className="font-label text-label-lg text-brand-gold tabular-nums">
                 ${(data.reserveMinor / 100).toLocaleString("en-US", { minimumFractionDigits: 2 })}
               </span>{" "}
-              from settled revenue. Points and rewards are never guaranteed.{" "}
+              from settled revenue. Points and rewards are funded only by real settled revenue.{" "}
               <Link href="/transparency" className="text-dark-primary">See transparency →</Link>
             </p>
           </div>

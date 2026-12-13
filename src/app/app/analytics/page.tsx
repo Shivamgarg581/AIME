@@ -190,11 +190,11 @@ export default function Analytics() {
             </p>
           ) : (
             <p className="font-label text-label-sm text-dark-on-surface-variant">
-              {est?.note ?? "Monetary estimate not yet available: the community reserve has not been funded from actual revenue yet. Points have no guaranteed cash value."}
+              {est?.note ?? "Monetary estimate not yet available: the community reserve has not been funded from actual revenue yet. Points have value only from real settled revenue."}
             </p>
           )}
           <p className="font-label text-label-sm text-dark-on-surface-variant">
-            Estimated future $AIME allocation is non-guaranteed and depends on settled revenue reserves and final Season 1 snapshot rules.
+            Estimated future $AIME allocation is revenue-based and depends on settled revenue reserves and final Season 1 snapshot rules.
           </p>
         </section>
 

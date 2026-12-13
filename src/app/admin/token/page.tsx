@@ -286,7 +286,7 @@ export default function AdminToken() {
             <span>Monetag minimum payout: ${d.funding.monetagPayoutThresholdUsd} — progress {d.funding.payoutProgressPercent.toFixed(1)}%</span>
             <span className="text-dark-on-surface-variant">
               Deployment target {d.funding.targetSol} SOL. USD-to-SOL conversion is manual (exchange rate + KYC);
-              estimated revenue is not guaranteed and never counts as settled until payout is recorded.
+              estimated revenue is based on real settled revenue and never counts as settled until payout is recorded.
             </span>
           </div>
         ) : <p className="font-body text-body-md text-dark-on-surface-variant">Revenue data unavailable (database not connected).</p>}

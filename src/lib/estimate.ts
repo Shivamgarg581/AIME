@@ -77,7 +77,7 @@ export function estimateAllocation(input: EstimateInput): EstimateResult {
       conservativeMinor: 0,
       optimisticMinor: 0,
       available: false,
-      note: "Monetary estimate not yet available: the community reserve has not been funded from actual revenue yet, or there are no eligible community points yet. Points have no guaranteed cash value.",
+      note: "Monetary estimate not yet available: the community reserve has not been funded from actual revenue yet, or there are no eligible community points yet. Points have value only from real settled revenue.",
     };
   }
 
@@ -107,7 +107,7 @@ export function estimateAllocation(input: EstimateInput): EstimateResult {
     conservativeMinor: Math.floor(expectedMinor * CONSERVATIVE_FACTOR),
     optimisticMinor: Math.floor(expectedMinor * OPTIMISTIC_FACTOR),
     available: true,
-    note: "Scenario estimate only, based on verified points as a share of all eligible community points applied to the current community reserve. Pending points are excluded. The final allocation may differ and is not guaranteed.",
+    note: "Scenario estimate only, based on verified points as a share of all eligible community points applied to the current community reserve. Pending points are excluded. The final allocation may differ and is based on real settled revenue.",
   };
 }
 

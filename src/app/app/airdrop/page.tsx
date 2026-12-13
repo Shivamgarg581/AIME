@@ -3,7 +3,7 @@
  * Airdrop dashboard — designer layout from aime_airdrop_dashboard.html
  * bound to /api/airdrop: real verified/pending points, eligibility,
  * season, settled community reserve, allocation estimate and wallet
- * state. No launch date, no fake countdown, no guaranteed allocation.
+ * state. No launch date, no fake countdown, allocation from real settled revenue.
  */
 import Link from "next/link";
 import { useApi } from "@/components/ui";
@@ -148,7 +148,7 @@ export default function Airdrop() {
           )
         )}
         <p className="font-label text-label-sm text-dark-on-surface-variant">
-          {d?.disclaimer ?? "Estimate only, not guaranteed. No token price exists yet."}
+          {d?.disclaimer ?? "Estimate only, based on real settled revenue. No token price exists yet."}
         </p>
         <Link href="/transparency" className="font-label text-label-md text-brand-cyan">Open Transparency Center</Link>
       </section>

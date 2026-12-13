@@ -188,7 +188,7 @@ export default function AdminMarketing() {
       <Panel title="Content Generator">
         <p className="font-body text-body-md text-dark-on-surface-variant">
           Original template posts for Telegram, X and Instagram with hashtags.
-          Copy never promises guaranteed earnings; points are always distinguished from tokens.
+          Copy stays honest about rewards; points are always distinguished from tokens.
         </p>
         <div className="grid md:grid-cols-2 gap-gutter-md">
           <div className="flex flex-col gap-gutter-sm">

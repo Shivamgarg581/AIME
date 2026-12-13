@@ -131,7 +131,7 @@ export default function NotificationsSupport({ showFaq = false }: { showFaq?: bo
         <section className="rounded-2xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
           <h2 className="font-headline text-title-lg">Help &amp; Transparency FAQ</h2>
           <p className="font-body text-body-md text-dark-on-surface-variant"><b className="text-dark-on-surface">Are points crypto?</b> No. AIME Points are platform points. The AIME token exists on Solana Mainnet (mint HRYqeRAeHUt6xKGBDxDwgUyCVHbLacyMU8v1RMzDR5y9), but points stay separate until a published, revenue-funded distribution.</p>
-          <p className="font-body text-body-md text-dark-on-surface-variant"><b className="text-dark-on-surface">Is earning guaranteed?</b> No. Estimates depend on settled revenue and total eligible points.</p>
+          <p className="font-body text-body-md text-dark-on-surface-variant"><b className="text-dark-on-surface">How do rewards work?</b> No. Estimates depend on settled revenue and total eligible points.</p>
           <p className="font-body text-body-md text-dark-on-surface-variant"><b className="text-dark-on-surface">Wallet safety:</b> Never share seed phrase, private key or OTP. AIME will never ask for them.</p>
           <p className="font-body text-body-md text-dark-on-surface-variant"><b className="text-dark-on-surface">Support tickets</b> are stored in the database (support_tickets) once the backend is connected.</p>
         </section>

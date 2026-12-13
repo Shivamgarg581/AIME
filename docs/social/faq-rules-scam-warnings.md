@@ -12,7 +12,7 @@ qualify for a future revenue-funded $AIME airdrop under published rules.
 
 **Are AIME Points cryptocurrency?**
 No. Points are an in-app score — not crypto, not money, not sellable, and they
-have no guaranteed value.
+earn value only from real settled revenue.
 
 **Is the $AIME token real?**
 Yes. Created on Solana Mainnet, Token-2022, supply 1,000,000,000, 9 decimals.
@@ -63,7 +63,7 @@ claiming to be support, treat it as a scam and report it.
 
 1. Be respectful. No harassment, hate speech or NSFW content.
 2. No spam, unsolicited ads, referral links or promotion without admin permission.
-3. No fake earnings claims, price predictions or "guaranteed profit" talk.
+3. No fake earnings claims, price predictions or "fixed profit" talk.
 4. No impersonation of admins, the project or other members.
 5. Never share seed phrases, private keys, passwords, OTPs or personal data —
    yours or anyone else's.
@@ -86,7 +86,7 @@ claiming to be support, treat it as a scam and report it.
 > price, or linking a "buy page" is a scammer.
 > ❌ Fake bots/channels copy our name and logo. Trust only the pinned
 > official links: @OfficialAimeBot · @AimeAnnouncements · aimecrypto.vercel.app
-> ❌ No one can guarantee earnings, airdrop amounts or dates. Guarantees = lies.
+> ❌ Rewards come from real settled revenue, shared by points. Anyone promising fixed earnings is lying.
 > ✅ Verify the mint yourself:
 > `HRYqeRAeHUt6xKGBDxDwgUyCVHbLacyMU8v1RMzDR5y9`
 > ✅ Report impersonators in the community group with screenshots; do not

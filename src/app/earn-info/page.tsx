@@ -37,7 +37,7 @@ export default function EarnInfo() {
         </div>
         <div className="rounded-2xl bg-dark-surface-container border border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-md">
           <p className="font-body text-body-md text-dark-on-surface-variant">
-            Estimated allocation = your verified points ÷ total eligible community points × community reserve. Estimates are not guarantees, and points are not cryptocurrency.
+            Estimated allocation = your verified points ÷ total eligible community points × community reserve. Estimates come from real settled revenue, and points are not cryptocurrency.
           </p>
           <div className="flex flex-wrap items-center gap-gutter-md">
             <a href={BOT_URL} className="px-gutter-xl py-gutter-md rounded-full bg-dark-secondary-container text-dark-on-secondary-container inline-flex items-center gap-gutter-sm">

@@ -75,7 +75,7 @@ export type ContentTopic = (typeof CONTENT_TOPICS)[number];
 type Template = { title: string; lines: string[]; hashtags: string[] };
 
 const DISCLAIMER =
-  "AIME Points are not cryptocurrency. Rewards, if any, come only from real settled revenue under published rules — no guaranteed earnings.";
+  "AIME Points are not cryptocurrency. Rewards come from real settled revenue, shared by points under published rules.";
 
 const TEMPLATES: Record<ContentTopic, Template> = {
   welcome: {
@@ -181,7 +181,7 @@ const TEMPLATES: Record<ContentTopic, Template> = {
       "❓ AIME FAQ",
       "Are points the same as tokens? No — points are off-chain activity scores; $AIME is the on-chain token.",
       "How are rewards funded? Only from real settled revenue (ads, sponsors), shared pro-rata by points.",
-      "Is earning guaranteed? No. Anyone promising guaranteed crypto earnings is not us.",
+      "How do rewards work? They come from real settled revenue, shared by points.",
       `More: ${OFFICIAL_LINKS.website}`,
     ],
     hashtags: ["#AIME", "#FAQ", "#Solana", "#Web3"],
@@ -263,9 +263,7 @@ export const BANNED_PHRASES = [
 ] as const;
 export function containsBannedPhrase(text: string): string | null {
   const lower = text.toLowerCase();
-  // The honest disclaimer "no guaranteed earnings" is required copy, not a claim.
-  const scrubbed = lower.replaceAll("no guaranteed earnings", "");
-  return BANNED_PHRASES.find((p) => scrubbed.includes(p)) ?? null;
+  return BANNED_PHRASES.find((p) => lower.includes(p)) ?? null;
 }
 
 // --- API input schemas -------------------------------------------------

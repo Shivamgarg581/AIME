@@ -29,7 +29,7 @@ describe("marketing content generator", () => {
       }
     }
     expect(containsBannedPhrase("Guaranteed profit for everyone!")).not.toBeNull();
-    expect(containsBannedPhrase("No guaranteed earnings.")).toBeNull();
+    expect(containsBannedPhrase("Rewards come from real settled revenue, shared by points.")).toBeNull();
   });
 
   it("distinguishes points from tokens and warns about scams", () => {

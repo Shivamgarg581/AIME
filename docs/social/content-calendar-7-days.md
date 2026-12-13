@@ -3,7 +3,7 @@
 Assumes phase-1 accounts exist. Times IST (owner + first audience in India);
 adjust from real analytics after week 1. Cadence: Telegram 1–3/day, X 1–3/day,
 Instagram 1 post/Reel per day. Every post links back to @OfficialAimeBot.
-No guaranteed-earnings, price, listing or airdrop-date claims in any post.
+No earnings, price, listing or airdrop-date claims in any post.
 
 | Day | Telegram (Announcements) | X | Instagram |
 |---|---|---|---|
@@ -35,5 +35,5 @@ No guaranteed-earnings, price, listing or airdrop-date claims in any post.
 3. Hashtags (rotate, max ~5): #AIME #Solana #Telegram #Airdrop #PlayToEarn
    #CryptoIndia #Web3 #MiniApp
 4. Every money-adjacent post carries the line: "Points ≠ crypto. Rewards from
-   real revenue only. No guaranteed earnings."
+   real revenue only. Rewards come from real settled revenue, shared by points."
 5. Anything about rewards/dates/partnerships needs owner approval first.

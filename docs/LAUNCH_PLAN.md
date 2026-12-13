@@ -14,7 +14,7 @@
 
 ### The one rule that governs everything
 
-**No guaranteed earnings, ever.** Not to users, not in the bot, not in the channel, not to sponsors. Rewards come only from real settled revenue (ad payouts actually received, sponsor money actually received), shared pro-rata by points. Points are not money and not crypto. Any message that says "guaranteed reward", "fixed income", "100x", or a token price target is forbidden — it is also the fastest way to get the bot reported, the ad accounts banned, and (in India) legal trouble. The honest pitch is the product: *earn points daily, rewards funded by real revenue, transparent ledger.*
+**Rewards from real settled revenue, shared by points, ever.** Not to users, not in the bot, not in the channel, not to sponsors. Rewards come only from real settled revenue (ad payouts actually received, sponsor money actually received), shared pro-rata by points. Points are not money and not crypto. Any message that says "fixed reward", "fixed income", "100x", or a token price target is forbidden — it is also the fastest way to get the bot reported, the ad accounts banned, and (in India) legal trouble. The honest pitch is the product: *earn points daily, rewards funded by real revenue, transparent ledger.*
 
 ---
 
@@ -137,7 +137,7 @@ No fake users, no bought members, no bots, no spam, no fake statistics. They poi
 - Jupiter: permissionless routing once a real pool exists; strict/verified list needs real liquidity, locked LP, community, metadata, review — a later milestone, not a launch task.
 - DexScreener/Birdeye: appear automatically once a pool trades; enhanced info/logo claims are optional paid extras — skip until revenue.
 - CoinGecko/CoinMarketCap: need sustained real volume (tens of thousands $/day) — not a year-1 target. CEX listings: driven by traction, liquidity, legal review, and usually large fees — do not pay any "listing agent"; that is a common scam.
-- Anyone DMing offering listings, market making, or "guaranteed trending" for a fee is almost certainly a scam. Ignore.
+- Anyone DMing offering listings, market making, or "paid trending" for a fee is almost certainly a scam. Ignore.
 
 ## 9. Weekly management checklist
 
@@ -165,7 +165,7 @@ No fake users, no bought members, no bots, no spam, no fake statistics. They poi
 
 ## 10. Risks & compliance
 
-- **Earnings claims:** the biggest risk. No guaranteed/fixed/assured rewards anywhere — bot, channel, group, website, sponsor decks, DMs. "Rewards from real revenue, pro-rata by points, amounts vary and may be zero" is the only approved framing.
+- **Earnings claims:** the biggest risk. Rewards from real revenue/fixed/assured rewards anywhere — bot, channel, group, website, sponsor decks, DMs. "Rewards from real revenue, pro-rata by points, amounts vary and may be zero" is the only approved framing.
 - **India:** crypto gains taxed (30% + 1% TDS on transfers), VDA rules apply; receiving ad revenue via PayPal/USDT has FEMA/tax reporting implications. Owner should keep records of every receipt and take local CA advice before amounts grow. Age/KYC limits on exchanges and PayPal are real — never use someone else's account/documents.
 - **Platform risk:** Telegram can restrict bots that spam or mislead; ad networks ban invalid traffic (self-clicks, incentivised clicks outside rewarded formats, bot traffic). One ban can zero revenue — protect accounts over short-term points.
 - **Scam impersonation:** fake AIME bots/channels/tokens will appear if AIME grows. Publish official links + mint in bot, channel, website; repeat "admin never DMs first, never asks seed phrase/OTP/deposit".

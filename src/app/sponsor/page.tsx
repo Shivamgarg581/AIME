@@ -79,7 +79,7 @@ export default function Sponsor() {
             <p className="font-body text-body-md text-dark-on-surface-variant">
               AIME is a Telegram rewards ecosystem: users earn AIME Points from tasks,
               games, rewarded ads and referrals in the live Mini App, and a future
-              revenue-funded airdrop is planned under published rules — no guaranteed
+              revenue-funded airdrop is planned under published rules — rewards from real revenue
               earnings. The AIME token was created on Solana Mainnet on 13 December
               2026 as a Token-2022 token with native metadata (name, symbol and logo
               on-chain), supply 1,000,000,000 AIME, 9 decimals. Official mint address: 

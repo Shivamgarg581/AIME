@@ -56,7 +56,7 @@ export default async function Transparency() {
               No mainnet token is deployed. No token price, supply, conversion ratio or launch date is finalized. Any season date change is announced publicly with a reason.
             </p>
             <p className="font-body text-body-md text-dark-on-surface-variant">
-              Live reserve and distribution reports appear here from real settled revenue only — we do not publish invented numbers, and rewards are never guaranteed.
+              Live reserve and distribution reports appear here from real settled revenue only — we do not publish invented numbers, and rewards are funded only by real settled revenue.
             </p>
           </div>
         </div>

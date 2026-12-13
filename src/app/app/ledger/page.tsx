@@ -159,7 +159,7 @@ export default function Ledger() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="font-title text-title-md">11-Tier Rank Progression</h2>
-              <p className="font-label text-label-sm text-dark-on-surface-variant">Thresholds are configurable · No guaranteed token payout</p>
+              <p className="font-label text-label-sm text-dark-on-surface-variant">Thresholds are configurable · Token rewards come from real settled revenue</p>
             </div>
             <span className="font-label text-label-md text-brand-gold shrink-0">{rank.label}</span>
           </div>

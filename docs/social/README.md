@@ -31,7 +31,7 @@
 - **AIME Points are not cryptocurrency and not money.** Points are an in-app
   score earned from tasks, games, rewarded ads and referrals.
 - Rewards/airdrop, if and when distributed, are funded **only from real settled
-  revenue**, shared pro-rata by points under published rules. **No guaranteed
+  revenue**, shared pro-rata by points under published rules. **Rewards from real revenue
   earnings, profit, token value, airdrop amount, or airdrop date — ever.**
 - User, revenue and follower counts start from honest zero. Never publish fake
   members, fake engagement, fake statistics or bought followers.
@@ -197,7 +197,7 @@ https://t.me/OfficialAimeBot everywhere the platform allows.
 ## Publishing policy (applies to every account)
 
 1. **Truth first:** publish only verified facts. Token created ≠ listed/tradable.
-   Points ≠ tokens. No guaranteed earnings/profit/rewards, no price predictions,
+   Points ≠ tokens. Rewards from real settled revenue, shared by points/profit/rewards, no price predictions,
    no airdrop dates/amounts until owner-approved and funded.
 2. **No fake anything:** no bought followers, fake engagement, fake users,
    fake statistics, mass unsolicited DMs, or spam in other communities.

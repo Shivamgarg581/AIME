@@ -22,7 +22,7 @@ your seed phrase, private key, password, OTP, or a deposit.**
 > 🎯 Earn AIME Points daily: tasks, games, ads, referrals
 > 🪂 Qualify for the future revenue-funded $AIME airdrop
 > 🤖 Bot: @OfficialAimeBot · 🌐 aimecrypto.vercel.app
-> ⚠️ Admins never DM first. No guaranteed earnings.
+> ⚠️ Admins never DM first. Rewards come from real settled revenue, shared by points.
 
 - **Welcome post (first post):** see `telegram-first-10-posts.md` post #1.
 - **Pinned post:**
@@ -39,7 +39,7 @@ your seed phrase, private key, password, OTP, or a deposit.**
 > 🔎 Verify: https://explorer.solana.com/address/HRYqeRAeHUt6xKGBDxDwgUyCVHbLacyMU8v1RMzDR5y9
 >
 > Honest notes: Points are not cryptocurrency. Rewards come only from real
-> settled revenue — **no guaranteed earnings, profit, price or airdrop date.**
+> settled revenue — **shared by points.**
 > The token is created on Mainnet but is **not listed or tradable yet.**
 >
 > ⚠️ Admins never DM first. We never ask for seed phrase, private key,
@@ -76,7 +76,7 @@ your seed phrase, private key, password, OTP, or a deposit.**
 > no fake earnings claims · no price predictions · no impersonation ·
 > never share seed phrase, private key, password or OTP — with anyone.
 >
-> Points ≠ tokens. Rewards are revenue-funded only; nothing is guaranteed.
+> Points ≠ tokens. Rewards are revenue-funded only; rewards come from real settled revenue.
 > Full rules + FAQ: see the announcements channel pinned post.
 
 ## 3. X (Twitter)
@@ -98,7 +98,7 @@ your seed phrase, private key, password, OTP, or a deposit.**
 > Mint: HRYqeRAeHUt6xKGBDxDwgUyCVHbLacyMU8v1RMzDR5y9
 > 🤖 Start: t.me/OfficialAimeBot
 >
-> Points first. Rewards from real revenue. No guaranteed earnings.
+> Points first. Rewards from real revenue. Rewards come from real settled revenue, shared by points.
 > ⚠️ Admins never DM first.
 
 ## 4. Instagram
@@ -126,7 +126,7 @@ your seed phrase, private key, password, OTP, or a deposit.**
 > 🤖 Start: link in bio (@OfficialAimeBot)
 >
 > Honest from day one: points are not crypto, rewards come only from real
-> revenue, and nothing is guaranteed. The token exists on Mainnet but is not
+> revenue, and rewards come from real settled revenue. The token exists on Mainnet but is not
 > listed or tradable yet.
 >
 > ⚠️ Admins never DM first. Never share your seed phrase or OTP.
@@ -151,8 +151,7 @@ your seed phrase, private key, password, OTP, or a deposit.**
 > 🔎 Verify: https://explorer.solana.com/address/HRYqeRAeHUt6xKGBDxDwgUyCVHbLacyMU8v1RMzDR5y9
 >
 > Honest notes: AIME Points are not cryptocurrency. Rewards are funded only
-> from real settled revenue — no guaranteed earnings, profit, price or airdrop
-> date. The token is created on Mainnet but is not listed or tradable yet.
+> from real settled revenue — shared by points. The token is created on Mainnet but is not listed or tradable yet.
 >
 > ⚠️ Admins never DM first. We never ask for seed phrase, private key,
 > password, OTP or deposits.
@@ -162,5 +161,5 @@ your seed phrase, private key, password, OTP, or a deposit.**
 - **Pinned comment (on first video/Short):**
 
 > 🚀 Start earning points: t.me/OfficialAimeBot → tap Open.
-> Points ≠ crypto. Rewards = real revenue only, nothing guaranteed.
+> Points ≠ crypto. Rewards = real revenue only, rewards from real revenue.
 > ⚠️ Never share your seed phrase/OTP with anyone claiming to be AIME support.

@@ -13,7 +13,7 @@ export const AIME_TOKEN = {
   name: "AIME",
   symbol: "AIME",
   description:
-    "AIME is the community rewards token of the AIME ecosystem: earn AIME Points from tasks, games, ads and referrals, and qualify for future revenue-funded rewards. Points are not cryptocurrency; rewards depend on real settled revenue and published rules. No guaranteed earnings.",
+    "AIME is the community rewards token of the AIME ecosystem: earn AIME Points from tasks, games, ads and referrals, and qualify for future revenue-funded rewards. Points are not cryptocurrency; rewards depend on real settled revenue and published rules. Rewards come from real settled revenue, shared by points.",
   image: "/designer/aime-coin.png",
   externalUrl: "https://aimecrypto.vercel.app",
   metadataUri: "https://aimecrypto.vercel.app/token-metadata.json",

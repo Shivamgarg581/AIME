@@ -19,6 +19,6 @@ export async function GET() {
       communityReserveMinor: Number(reserve?.balance_minor ?? 0),
       currency: reserve?.currency ?? "USD",
     });
-    return NextResponse.json({ ok: true, estimate, currency: reserve?.currency ?? "USD", reserveMinor: Number(reserve?.balance_minor ?? 0), totalEligibleCommunityPoints: Number(totals ?? 0), disclaimer: "Estimate only, not guaranteed. Based on settled revenue reserve and total eligible community points. No token price exists yet." });
+    return NextResponse.json({ ok: true, estimate, currency: reserve?.currency ?? "USD", reserveMinor: Number(reserve?.balance_minor ?? 0), totalEligibleCommunityPoints: Number(totals ?? 0), disclaimer: "Estimate only, based on real settled revenue. Based on settled revenue reserve and total eligible community points. No token price exists yet." });
   } catch (e) { return handleAuthError(e); }
 }

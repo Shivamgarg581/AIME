@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-export const metadata: Metadata = { title: "AIME — Rewards & Airdrop Ecosystem", description: "Earn AIME Points from tasks, games and referrals. Future revenue-funded airdrop. No guaranteed earnings." };
+export const metadata: Metadata = { title: "AIME — Rewards & Airdrop Ecosystem", description: "Earn AIME Points from tasks, games and referrals. Future revenue-funded airdrop. Rewards come from real settled revenue, shared by points." };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const monetagZoneId = process.env.NEXT_PUBLIC_MONETAG_ZONE_ID;
   return (
