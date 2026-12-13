@@ -45,3 +45,4 @@ Mint fix live
 Resume Tx2 live
 AIME token created on mainnet
 Marketing manager live
+Telegram login fix live
