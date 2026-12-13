@@ -39,3 +39,4 @@ AIME Monetag ads live
 AIME Monetag popup and in-app ads live
 AIME privacy and terms live
 AIME token deployment ready
+Admin sign-in link live
