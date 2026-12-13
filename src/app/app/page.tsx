@@ -63,7 +63,7 @@ export default function Home() {
     if (loading) return;
     const decided = localStorage.getItem("aime-onboarded") === "1";
     if (data?.welcomeClaimed) { localStorage.setItem("aime-onboarded", "1"); return; }
-    if (!decided && (data || errorCode === "unauthorized")) router.replace("/app/onboarding");
+    if (!decided && data) router.replace("/app/onboarding");
   }, [loading, data, errorCode, router]);
 
   const u = data?.user ?? {};
@@ -146,14 +146,14 @@ export default function Home() {
           <div className="flex items-center gap-gutter-xs">
             <span className="font-label text-label-md text-dark-on-surface-variant">Total AIME Points</span>
             <span className="inline-flex items-center px-gutter-sm py-0.5 rounded-full bg-success/15 text-success">
-              <span className="font-label text-label-sm">Verified</span>
+              <span className="font-label text-label-sm">{data ? "Verified" : "Signed out"}</span>
             </span>
           </div>
           <div className="flex items-baseline gap-gutter-sm">
             <span className="font-headline text-display-lg-mobile text-dark-on-surface tabular-nums">{fmt(points)}</span>
             <span className="font-title text-title-md text-brand-gold">PTS</span>
           </div>
-          <span className="font-label text-label-md text-dark-on-surface-variant">Future $AIME on Solana · Pre-launch Season 1</span>
+          <span className="font-label text-label-md text-dark-on-surface-variant">AIME Points · Season 1 · Token claims pending</span>
           {pending > 0 && <span className="font-label text-label-md text-dark-on-surface-variant">Pending verification: {fmt(pending)} PTS</span>}
         </div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
