@@ -84,7 +84,7 @@ export function validateInitData(
 
   const pairs: Array<[string, string]> = [];
   for (const [key, value] of params.entries()) {
-    if (key !== "hash") pairs.push([key, value]);
+    if (key !== "hash" && key !== "signature") pairs.push([key, value]);
   }
   pairs.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const dataCheckString = pairs.map(([k, v]) => `${k}=${v}`).join("\n");
