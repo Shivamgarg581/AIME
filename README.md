@@ -70,3 +70,4 @@ Session cookie fix live
 Audit fixes live
 Telegram auth fix live
 Auth fix deploy retry
+Monetag secret rotated
