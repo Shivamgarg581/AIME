@@ -32,3 +32,6 @@ export async function getPublicData() {
   }
 }
 export const BOT_URL = "https://t.me/OfficialAimeBot";
+export const CHANNEL_URL = "https://t.me/aime_announcements";
+export const GROUP_URL = "https://t.me/aimecommunity";
+export const AIME_MINT_ADDRESS = "HRYqeRAeHUt6xKGBDxDwgUyCVHbLacyMU8v1RMzDR5y9";

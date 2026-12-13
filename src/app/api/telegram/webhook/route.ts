@@ -11,7 +11,8 @@ export async function POST(req: NextRequest) {
   const chatId: number | undefined = msg?.chat?.id;
   const text: string = msg?.text ?? "";
   if (chatId && text.startsWith("/")) {
-    const [cmd, arg] = text.split(/\s+/);
+    const [rawCmd, arg] = text.split(/\s+/);
+    const cmd = rawCmd.split("@")[0].toLowerCase(); // strip @BotName suffix used in groups
     const reply = BOT_COMMANDS[cmd] ?? BOT_COMMANDS["/help"];
     const startParam = cmd === "/start" && arg ? arg : undefined; // deep-link referral payload
     if (cmd === "/admin" && msg?.from?.id && env.adminTelegramIds.includes(String(msg.from.id))) {

@@ -75,17 +75,17 @@ export default function Sponsor() {
           <img src="/designer/aime-coin.png" alt="AIME logo" className="w-20 h-20 rounded-2xl border border-dark-outline-variant" />
           <div>
             <span className="font-label text-label-sm text-brand-lime">AIME · SOLANA MAINNET</span>
-            <h1 className="font-headline text-headline-lg">Sponsor the AIME Token Deployment</h1>
+            <h1 className="font-headline text-headline-lg">AIME Token — Created on Solana Mainnet ✅</h1>
             <p className="font-body text-body-md text-dark-on-surface-variant">
               AIME is a Telegram rewards ecosystem: users earn AIME Points from tasks,
               games, rewarded ads and referrals in the live Mini App, and a future
               revenue-funded airdrop is planned under published rules — no guaranteed
-              earnings. The AIME token will be created on Solana Mainnet as a
-              Token-2022 token with native metadata (name, symbol and logo on-chain).
-              The one-time creation cost is tiny, and the project owner&apos;s personal
-              budget is ₹0 — so deployment waits for sponsorship or platform ad
-              revenue. The token has <strong>not</strong> been created yet, and it will
-              only be created after the owner&apos;s explicit final approval.
+              earnings. The AIME token was created on Solana Mainnet on 13 December
+              2026 as a Token-2022 token with native metadata (name, symbol and logo
+              on-chain), supply 1,000,000,000 AIME, 9 decimals. Official mint address: 
+              <code className="break-all">HRYqeRAeHUt6xKGBDxDwgUyCVHbLacyMU8v1RMzDR5y9</code>. The deployment sponsorship
+              campaign is closed — no further sponsorship is needed or accepted for
+              token creation.
             </p>
           </div>
         </div>
@@ -95,8 +95,11 @@ export default function Sponsor() {
           <ul className="font-body text-body-md text-dark-on-surface-variant flex flex-col gap-1 list-disc pl-5">
             <li>Telegram bot (live): <a className={linkCls} href="https://t.me/OfficialAimeBot" target="_blank" rel="noreferrer">t.me/OfficialAimeBot</a></li>
             <li>Source code: <a className={linkCls} href="https://github.com/Shivamgarg581/AIME" target="_blank" rel="noreferrer">github.com/Shivamgarg581/AIME</a> (private repository — link works for the owner and invited collaborators; it is not publicly browsable)</li>
+            <li>Official mint on Solana Explorer: <a className={linkCls} href="https://explorer.solana.com/address/HRYqeRAeHUt6xKGBDxDwgUyCVHbLacyMU8v1RMzDR5y9" target="_blank" rel="noreferrer">explorer.solana.com/address/HRYqeRAeHUt6xKGBDxDwgUyCVHbLacyMU8v1RMzDR5y9</a></li>
+            <li>Official mint on Solscan: <a className={linkCls} href="https://solscan.io/token/HRYqeRAeHUt6xKGBDxDwgUyCVHbLacyMU8v1RMzDR5y9" target="_blank" rel="noreferrer">solscan.io/token/HRYqeRAeHUt6xKGBDxDwgUyCVHbLacyMU8v1RMzDR5y9</a></li>
+            <li>Announcements channel: <a className={linkCls} href="https://t.me/aime_announcements" target="_blank" rel="noreferrer">t.me/aime_announcements</a> · Community group: <a className={linkCls} href="https://t.me/aimecommunity" target="_blank" rel="noreferrer">t.me/aimecommunity</a></li>
             {address && (
-              <li>Receiving wallet on Solana Explorer: <a className={linkCls} href={`https://explorer.solana.com/address/${address}`} target="_blank" rel="noreferrer">explorer.solana.com/address/{address}</a></li>
+              <li>Owner wallet on Solana Explorer: <a className={linkCls} href={`https://explorer.solana.com/address/${address}`} target="_blank" rel="noreferrer">explorer.solana.com/address/{address}</a></li>
             )}
           </ul>
         </div>
@@ -117,9 +120,9 @@ export default function Sponsor() {
                 covering the {sol(status.targetLamports)} SOL target. Thank you to every sponsor.
               </p>
               <p className="font-body text-body-md text-dark-on-surface-variant">
-                No further sponsorship is needed. Token creation still happens only after
-                the owner&apos;s explicit final approval, and the mint address will be
-                published on this site after deployment.
+                No further sponsorship is needed. The token was created after the
+                owner&apos;s explicit final approval in Phantom. Official mint: 
+                <code className="break-all">HRYqeRAeHUt6xKGBDxDwgUyCVHbLacyMU8v1RMzDR5y9</code>
               </p>
               <code className="font-body text-body-md break-all">{address}</code>
             </div>
@@ -175,7 +178,7 @@ export default function Sponsor() {
             <li>✅ Telegram Mini App live — onboarding, Earn Hub, 15 games, referrals, rewarded ads</li>
             <li>✅ Owner admin dashboard — revenue, tasks, seasons, and token management with Phantom approval signing</li>
             <li>✅ Token infrastructure ready — Token-2022 creation scripts, security audit, exact cost calculation, deployment preview</li>
-            <li>⏳ Token deployment — waiting only for 0.005 SOL funding and owner final approval</li>
+            <li>✅ Token created on Solana Mainnet (13 Dec 2026) — mint <code className="break-all">HRYqeRAeHUt6xKGBDxDwgUyCVHbLacyMU8v1RMzDR5y9</code></li>
           </ul>
         </div>
 

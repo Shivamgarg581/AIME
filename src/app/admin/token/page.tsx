@@ -132,6 +132,7 @@ export default function AdminToken() {
   const isOwner = !!wallet && wallet.address === ownerAddress;
   const funded = balance !== null && balance >= c.recommendedFunding;
   const blockers = [
+    d.mintAddress && "Token already created — do not create a second mint",
     !wallet && "Connect Phantom wallet",
     wallet && !isOwner && `Connected wallet is not the owner address ${ownerAddress}`,
     wallet && balance === null && "Balance could not be read from mainnet RPC",
@@ -150,8 +151,8 @@ export default function AdminToken() {
     <div className="flex flex-col gap-gutter-lg">
       <Panel title="AIME Token — Solana Mainnet">
         <div className="flex flex-wrap items-center gap-gutter-md">
-          <StatusPill status="planned" />
-          <span className="font-label text-label-md">Not deployed yet — no mint address exists. Network: Solana Mainnet (read-only checks).</span>
+          <StatusPill status={d.mintAddress ? "active" : "planned"} />
+          <span className="font-label text-label-md">{d.mintAddress ? `Created on Solana Mainnet. Mint: ${d.mintAddress}` : "Not deployed yet — no mint address exists."} Network: Solana Mainnet.</span>
         </div>
         <p className="font-body text-body-md text-dark-on-surface-variant">
           Owner authority + treasury + funding address: <span className="font-mono break-all">{ownerAddress}</span>.
@@ -181,7 +182,7 @@ export default function AdminToken() {
 
       <Panel title="Sponsorship">
         <p className="font-body text-body-md">
-          <StatusPill status="pending" /> No active free mainnet sponsorship program found, and no sponsor is connected.
+          <StatusPill status={d.mintAddress ? "active" : "pending"} /> {d.mintAddress ? "Deployment sponsorship campaign closed — token created." : "No active free mainnet sponsorship program found, and no sponsor is connected."}
         </p>
         <p className="font-body text-body-md text-dark-on-surface-variant">
           Real options: a community sponsor of {sol(c.recommendedFunding)} SOL (about ₹27), Superteam Earn bounty earnings, or AIME Monetag ad revenue (first $5 payout). Personal investment stays ₹0.
@@ -292,8 +293,14 @@ export default function AdminToken() {
       </Panel>
 
       <Panel title="Official Token Address">
-        <p className="font-body text-body-md text-dark-on-surface-variant">Not deployed yet. The mint address and Explorer link will appear here after creation.</p>
-        <button className={ghostBtnCls} disabled>View on Solana Explorer</button>
+        {d.mintAddress ? (<>
+          <p className="font-body text-body-md font-mono break-all">{d.mintAddress}</p>
+          <a className={ghostBtnCls} href={`https://explorer.solana.com/address/${d.mintAddress}`} target="_blank" rel="noreferrer">View on Solana Explorer</a>
+          <a className={ghostBtnCls} href={`https://solscan.io/token/${d.mintAddress}`} target="_blank" rel="noreferrer">View on Solscan</a>
+        </>) : (<>
+          <p className="font-body text-body-md text-dark-on-surface-variant">Not deployed yet. The mint address and Explorer link will appear here after creation.</p>
+          <button className={ghostBtnCls} disabled>View on Solana Explorer</button>
+        </>)}
       </Panel>
 
       <Panel title="Treasury & Allocations (UNAPPROVED)">

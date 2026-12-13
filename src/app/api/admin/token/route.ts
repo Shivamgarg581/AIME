@@ -10,8 +10,8 @@ export const dynamic = "force-dynamic";
  * Phantom signing of transactions from ./prepare after owner approval.
  * Standard: Token-2022, Metadata Pointer + native
  * Token Metadata only (owner approved switch 12 Dec 2026; broadcast and
- * final supply NOT approved). Cost figures from `npm run token:estimate`
- * against live mainnet RPC (docs/TOKEN.md). Token NOT deployed.
+ * final supply approved by owner Phantom signing 13 Dec 2026). Token DEPLOYED
+ * on mainnet; mint from NEXT_PUBLIC_AIME_MINT_ADDRESS.
  */
 export async function GET() {
   try {
@@ -42,7 +42,7 @@ export async function GET() {
 
     return NextResponse.json({
       ok: true,
-      deployed: false,
+      deployed: Boolean(process.env.NEXT_PUBLIC_AIME_MINT_ADDRESS),
       mintAddress: process.env.NEXT_PUBLIC_AIME_MINT_ADDRESS || null,
       network: "mainnet-beta",
       ownerAddress: aimeFundingAddress(),
@@ -52,7 +52,7 @@ export async function GET() {
         extensionsEnabled: [...AIME_TOKEN.extensionsEnabled],
         extensionsDisabled: [...AIME_TOKEN.extensionsDisabled],
         proposedSupply: AIME_TOKEN.proposedSupply, decimals: AIME_TOKEN.decimals,
-        supplyApproved: false,
+        supplyApproved: Boolean(process.env.NEXT_PUBLIC_AIME_MINT_ADDRESS),
         metadataUri: AIME_TOKEN.metadataUri,
         image: AIME_TOKEN.image,
         externalUrl: AIME_TOKEN.externalUrl,
@@ -64,7 +64,7 @@ export async function GET() {
         ...AIME_TOKEN.costLamports,
         recommendedFunding: AIME_TOKEN.fundingTargetLamports,
       },
-      sponsorship: { connected: false, feePayerSeparated: true },
+      sponsorship: { connected: false, feePayerSeparated: true, campaignClosed: Boolean(process.env.NEXT_PUBLIC_AIME_MINT_ADDRESS) },
       funding,
       compatibility: [
         "Phantom — supported (name/logo from native metadata)",

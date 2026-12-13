@@ -28,6 +28,6 @@ export function integrationStatus() {
     monetag: Boolean(env.monetagZoneId && env.monetagPostbackSecret),
     adsgram: Boolean(env.adsgramBlockId && env.adsgramPostbackSecret),
     devMockAds: env.devMockAds,
-    solanaCluster: "devnet" as const,
+    solanaCluster: env.solanaRpcUrl.includes("mainnet") ? "mainnet-beta" as const : "devnet" as const,
   };
 }

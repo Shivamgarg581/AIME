@@ -15,6 +15,14 @@ export default function TelegramInit() {
     tg.ready(); tg.expand();
     document.documentElement.style.setProperty("--tg-safe-top", `${tg.safeAreaInset?.top ?? 0}px`);
     document.documentElement.style.setProperty("--tg-safe-bottom", `${tg.safeAreaInset?.bottom ?? 0}px`);
+    // Bot deep links (startapp=earn|play|referrals|airdrop) route once.
+    const startParam: string = tg.initDataUnsafe?.start_param ?? "";
+    const routes: Record<string, string> = { earn: "/app/earn", play: "/app/play", referrals: "/app/profile", airdrop: "/app/airdrop" };
+    if (routes[startParam] && window.location.pathname === "/app" && !sessionStorage.getItem("aime:deeplink")) {
+      sessionStorage.setItem("aime:deeplink", startParam);
+      window.location.replace(routes[startParam]);
+      return;
+    }
     if (tg.initData) postJson("/api/auth/telegram", { initData: tg.initData }).then(({ json }) => {
       if (json.ok) window.dispatchEvent(new CustomEvent("aime:auth", { detail: json.user }));
       else window.dispatchEvent(new CustomEvent("aime:auth-error", { detail: json.message ?? "Sign-in failed" }));
