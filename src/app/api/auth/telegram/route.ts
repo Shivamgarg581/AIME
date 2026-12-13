@@ -22,7 +22,8 @@ export async function POST(req: NextRequest) {
     if (!result.ok) return jsonError(401, "invalid_init_data", `Telegram validation failed: ${result.reason}`);
     const db = requireDb();
     const tg = result.user;
-    const { data: existing } = await db.from("users").select("*").eq("telegram_id", tg.id).maybeSingle();
+    const { data: existing, error: lookupError } = await db.from("users").select("*").eq("telegram_id", tg.id).maybeSingle();
+    if (lookupError) throw lookupError;
     let user = existing;
     if (!user) {
       const { data, error } = await db.from("users").insert({

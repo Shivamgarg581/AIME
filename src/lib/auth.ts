@@ -1,3 +1,4 @@
+import { ZodError } from "zod";
 import { NextResponse } from "next/server";
 import { getSession, type SessionPayload } from "./session";
 import { requireDb, CredentialRequiredError } from "./supabase-server";
@@ -7,6 +8,7 @@ export function jsonError(status: number, code: string, message: string) {
   return NextResponse.json({ ok: false, code, message }, { status });
 }
 export function handleError(e: unknown) {
+  if (e instanceof ZodError || e instanceof SyntaxError) return jsonError(400, "invalid_request", "Invalid request. Check the submitted values.");
   if (e instanceof CredentialRequiredError)
     return jsonError(503, "credential_required", `This feature needs the ${e.integration} integration configured (see docs/SETUP.md). Nothing was faked or simulated.`);
   console.error(e);
