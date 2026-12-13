@@ -73,3 +73,5 @@ Auth fix deploy retry
 Monetag secret rotated
 Monetag deploy retry
 Domain live aimecrypto.cyou
+Continue on Vercel
+
