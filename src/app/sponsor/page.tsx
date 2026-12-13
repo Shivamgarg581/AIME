@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react";
 import WebsiteShell from "@/components/WebsiteShell";
 import QrCode from "@/components/QrCode";
-import { AIME_MINT_ADDRESS } from "@/lib/public-data";
 
 type SponsorStatus = {
   configured: boolean;
@@ -66,7 +65,7 @@ export default function Sponsor() {
 
   const address = status?.address ?? null;
   const progress = status?.progressPercent ?? null;
-  const closed = Boolean(AIME_MINT_ADDRESS) || status?.campaignClosed === true;
+  const closed = status?.campaignClosed === true;
 
   return (
     <WebsiteShell>
@@ -106,7 +105,7 @@ export default function Sponsor() {
         </div>
 
         <div className={`${cardCls} flex flex-col gap-gutter-md`}>
-          <h2 className="font-headline text-title-lg">Deployment sponsorship — closed</h2>
+          <h2 className="font-headline text-title-lg">Funding progress (live)</h2>
           {status === null ? (
             <p className="font-body text-body-md text-dark-on-surface-variant">Loading live status…</p>
           ) : !status.configured || !address ? (
@@ -117,7 +116,8 @@ export default function Sponsor() {
           ) : closed ? (
             <div className="flex flex-col gap-gutter-sm">
               <p className="font-body text-body-lg text-brand-lime">
-                ✅ The token deployment sponsorship campaign is closed. The current wallet balance is not a total of sponsorship received. No further payment is requested for token creation.
+                ✅ Campaign funded and closed — {sol(status.balanceLamports ?? 0)} SOL received,
+                covering the {sol(status.targetLamports)} SOL target. Thank you to every sponsor.
               </p>
               <p className="font-body text-body-md text-dark-on-surface-variant">
                 No further sponsorship is needed. The token was created after the
@@ -220,8 +220,8 @@ export default function Sponsor() {
             <li>Your contribution is a <strong>voluntary sponsorship</strong> of the one-time deployment cost — it is not an investment.</li>
             <li>It gives you <strong>no ownership, control, or investment rights</strong> in AIME — no mint, freeze, or metadata authority, no equity, no revenue share. Those stay with the project owner.</li>
             <li><strong>No token return, profit, allocation, or reward is promised</strong> in exchange for sponsoring. AIME Points and any future airdrop follow published rules for all users equally.</li>
-            <li>Send only SOL on Solana Mainnet, only to the address shown on this page. We never ask for your seed phrase, private key, or OTP — anyone who does is a scammer.</li>
-            <li>The campaign closes automatically once 0.005 SOL is received. Even after funding, token creation happens only after the owner&apos;s explicit final approval.</li>
+            <li><strong>Do not send SOL for this campaign — it is closed.</strong> We never ask for your seed phrase, private key, or OTP — anyone who does is a scammer.</li>
+            <li>The campaign closed after funding and the token was created only after the owner&apos;s explicit final approval.</li>
           </ul>
         </div>
 

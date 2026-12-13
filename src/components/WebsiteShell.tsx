@@ -1,52 +1,47 @@
 import Link from "next/link";
-import { BOT_URL } from "@/lib/public-data";
+import { BOT_URL, CHANNEL_URL, GROUP_URL } from "@/lib/public-data";
 
-const links = [
-  { href: "/#earn", label: "Earn" },
-  { href: "/#airdrop", label: "Airdrop" },
-  { href: "/tokenomics", label: "Tokenomics" },
-  { href: "/transparency", label: "Transparency" },
-];
-
+/** Designer public-website chrome (aime_official_public_website.html), verbatim
+ *  classes/copy; only link targets are wired to real routes. */
 export default function WebsiteShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-dark-surface text-dark-on-surface">
-      <a href="#main-content" className="aime-skip-link">Skip to content</a>
-      <header className="aime-site-header sticky top-0 z-40">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3 sm:px-8">
-          <Link href="/" aria-label="AIME homepage" className="flex shrink-0 items-center gap-3">
+    <div className="min-h-screen flex flex-col bg-dark-surface">
+      <header className="sticky top-0 z-30 bg-dark-surface border-b border-dark-outline-variant">
+        <div className="max-w-6xl mx-auto px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+          <Link href="/" className="flex items-center gap-gutter-sm">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/designer/aime-coin.png" alt="" width="44" height="44" className="h-11 w-11 rounded-2xl object-cover ring-1 ring-brand-violet/40" />
-            <span className="font-headline text-xl font-bold tracking-tight">AIME<span className="text-brand-lime">.</span></span>
+            <img src="/designer/aime-coin.png" alt="AIME Logo" className="w-9 h-9 rounded-full object-cover border border-brand-gold" />
+            <span className="font-headline text-title-lg">AIME</span>
           </Link>
-          <nav aria-label="Main navigation" className="hidden items-center gap-7 md:flex">
-            {links.map(link=><Link href={link.href} key={link.href} className="text-sm font-semibold text-dark-on-surface-variant transition-colors hover:text-brand-lime">{link.label}</Link>)}
+          <nav aria-label="Website navigation" className="hidden md:flex items-center gap-gutter-xl">
+            <Link href="/#earn" className="font-label text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface">Ways to Earn</Link>
+            <Link href="/#airdrop" className="font-label text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface">Airdrop</Link>
+            <Link href="/#roadmap" className="font-label text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface">Roadmap</Link>
+            <Link href="/advertiser" className="font-label text-label-lg text-dark-on-surface-variant hover:text-dark-on-surface">Advertise</Link>
           </nav>
-          <a href={BOT_URL} target="_blank" rel="noopener noreferrer" className="aime-primary-button shrink-0 !px-4 !py-3 !text-xs sm:!px-5 sm:!text-sm">
-            Open AIME <span className="material-symbols-outlined text-[17px]" aria-hidden="true">arrow_outward</span>
-          </a>
+          <Link href="/app" className="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-full bg-dark-secondary-container text-dark-on-secondary-container">
+            <span className="font-label text-label-lg">Launch Mini App</span>
+            <span className="material-symbols-outlined text-[18px]">north_east</span>
+          </Link>
         </div>
-        <nav aria-label="Mobile navigation" className="aime-mobile-nav flex gap-5 overflow-x-auto px-5 pb-3 md:hidden">
-          {links.map(link=><Link href={link.href} key={link.href} className="whitespace-nowrap text-xs font-semibold text-dark-on-surface-variant hover:text-brand-lime">{link.label}</Link>)}
-        </nav>
       </header>
-      <main id="main-content">{children}</main>
-      <footer className="border-t border-white/10 bg-[#100F17] px-5 py-10 sm:px-8">
-        <div className="mx-auto flex max-w-7xl flex-col gap-7 md:flex-row md:items-center md:justify-between">
-          <div>
-            <Link href="/" className="font-headline text-2xl font-bold">AIME<span className="text-brand-lime">.</span></Link>
-            <p className="mt-2 max-w-md text-sm leading-6 text-dark-on-surface-variant">A community-powered rewards ecosystem. Points are not tokens. No guaranteed payouts or trading price.</p>
-            <p className="mt-3 text-xs text-dark-on-surface-variant">© 2026 AIME Ecosystem · Solana Mainnet</p>
+      <main id="top" className="flex-1">{children}</main>
+      <footer className="border-t border-dark-outline-variant py-gutter-lg px-gutter-lg">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md text-dark-on-surface-variant">
+          <span className="font-label text-label-md">© 2026 AIME Ecosystem · Solana &amp; Telegram</span>
+          <div className="flex flex-wrap items-center gap-gutter-lg">
+            <Link href="/advertiser" className="font-label text-label-md hover:text-dark-on-surface">Advertiser &amp; Dev Portal</Link>
+            <Link href="/sponsor" className="font-label text-label-md hover:text-dark-on-surface">Sponsor Deployment</Link>
+            <Link href="/tokenomics" className="font-label text-label-md hover:text-dark-on-surface">Tokenomics</Link>
+            <Link href="/transparency" className="font-label text-label-md hover:text-dark-on-surface">Transparency</Link>
+            <Link href="/earn-info" className="font-label text-label-md hover:text-dark-on-surface">How to Earn</Link>
+            <a href={BOT_URL} className="font-label text-label-md hover:text-dark-on-surface">Telegram Bot</a>
+            <a href={CHANNEL_URL} className="font-label text-label-md hover:text-dark-on-surface">Announcements</a>
+            <a href={GROUP_URL} className="font-label text-label-md hover:text-dark-on-surface">Community</a>
+            <Link href="/app/help" className="font-label text-label-md hover:text-dark-on-surface">FAQ &amp; Support</Link>
+            <Link href="/app/terms" className="font-label text-label-md hover:text-dark-on-surface">Terms</Link>
+            <Link href="/app/privacy" className="font-label text-label-md hover:text-dark-on-surface">Privacy</Link>
           </div>
-          <nav aria-label="Footer navigation" className="flex max-w-xl flex-wrap gap-x-5 gap-y-3 text-sm text-dark-on-surface-variant">
-            <Link href="/tokenomics" className="hover:text-white">Tokenomics</Link>
-            <Link href="/transparency" className="hover:text-white">Transparency</Link>
-            <Link href="/earn-info" className="hover:text-white">How to earn</Link>
-            <Link href="/sponsor" className="hover:text-white">Launch archive</Link>
-            <Link href="/terms" className="hover:text-white">Terms</Link>
-            <Link href="/privacy" className="hover:text-white">Privacy</Link>
-            <a href={BOT_URL} target="_blank" rel="noopener noreferrer" className="hover:text-white">Telegram</a>
-          </nav>
         </div>
       </footer>
     </div>
