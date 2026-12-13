@@ -75,3 +75,4 @@ Monetag deploy retry
 Domain live aimecrypto.cyou
 Continue on Vercel
 
+Deploy diagnostics
