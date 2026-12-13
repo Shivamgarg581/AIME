@@ -28,7 +28,7 @@ export function verifySessionToken(token: string | undefined): SessionPayload | 
   } catch { return null; }
 }
 export function setSessionCookie(token: string) {
-  cookies().set(COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: TTL_SECONDS });
+  cookies().set(COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: process.env.NODE_ENV === "production" ? "none" : "lax", path: "/", maxAge: TTL_SECONDS });
 }
 export function getSession(): SessionPayload | null {
   return verifySessionToken(cookies().get(COOKIE)?.value);
