@@ -18,11 +18,22 @@ declare global {
 function loadScript(src: string, attrs: Record<string, string> = {}): Promise<void> {
   return new Promise((resolve, reject) => {
     const existing = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`);
-    if (existing) { resolve(); return; }
+    if (existing) {
+      // A tag in the DOM is NOT proof the script finished loading (the root
+      // layout preloads the Monetag SDK in <head>). Only resolve early if a
+      // previous loadScript call already saw its load event; otherwise wait
+      // for the real load/error event. Callers that cannot rely on the event
+      // (tag may have loaded before listeners attached) must additionally
+      // poll for the SDK global — see waitForShow below.
+      if (existing.dataset.aimeLoaded === "1") { resolve(); return; }
+      existing.addEventListener("load", () => resolve(), { once: true });
+      existing.addEventListener("error", () => reject(new Error("Ad provider SDK failed to load")), { once: true });
+      return;
+    }
     const el = document.createElement("script");
     el.src = src; el.async = true;
     for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
-    el.onload = () => resolve();
+    el.onload = () => { el.dataset.aimeLoaded = "1"; resolve(); };
     el.onerror = () => reject(new Error("Ad provider SDK failed to load"));
     document.head.appendChild(el);
   });
@@ -50,15 +61,102 @@ export async function launchRewardedAd(providerId: string): Promise<void> {
 
 type MonetagShow = (opts?: unknown) => Promise<{ reward_event_type?: string } | undefined>;
 
+/** Diagnostic logging for SDK load/show failures. Never log secrets, ymid
+ *  (contains the user id), or callback URLs — zone id and format are public. */
+function monetagDiag(level: "info" | "warn", message: string, meta?: Record<string, unknown>) {
+  console[level](`[aime:monetag] ${message}`, meta ?? "");
+}
+
+const MONETAG_SDK_SRC = "//libtl.com/sdk.js";
+const MONETAG_SDK_WAIT_MS = 15_000;
+const MONETAG_SDK_POLL_MS = 100;
+
+function getMonetagShowFn(zoneId: string): MonetagShow | null {
+  const show = window[`show_${zoneId}`];
+  return typeof show === "function" ? (show as MonetagShow) : null;
+}
+
+/**
+ * Poll for window.show_<zone> until it appears or timeoutMs elapses.
+ * This is the actual readiness signal: the SDK <script> tag is preloaded in
+ * <head> by the root layout, so tag presence (or even its load event, which
+ * may fire before listeners attach) does not mean the global exists yet —
+ * resolving on tag presence was the "Monetag SDK unavailable" race.
+ * Fails fast if the script element reports a load error.
+ * getFn is injectable for tests.
+ */
+export async function waitForShow(
+  zoneId: string,
+  timeoutMs: number = MONETAG_SDK_WAIT_MS,
+  pollMs: number = MONETAG_SDK_POLL_MS,
+  getFn: (zoneId: string) => MonetagShow | null = getMonetagShowFn,
+  scriptEl?: HTMLScriptElement | null,
+): Promise<MonetagShow | null> {
+  const startedAt = Date.now();
+  let scriptFailed = false;
+  const onError = () => { scriptFailed = true; };
+  scriptEl?.addEventListener("error", onError, { once: true });
+  try {
+    for (;;) {
+      const show = getFn(zoneId);
+      if (show) {
+        monetagDiag("info", "SDK ready", { zoneId, waitedMs: Date.now() - startedAt });
+        return show;
+      }
+      if (scriptFailed) {
+        monetagDiag("warn", "SDK script load error", { zoneId, waitedMs: Date.now() - startedAt });
+        return null;
+      }
+      if (Date.now() - startedAt >= timeoutMs) {
+        monetagDiag("warn", "SDK load timeout", { zoneId, waitedMs: Date.now() - startedAt });
+        return null;
+      }
+      await new Promise((r) => setTimeout(r, pollMs));
+    }
+  } finally {
+    scriptEl?.removeEventListener("error", onError);
+  }
+}
+
+function appendMonetagScript(zoneId: string, cacheBust: boolean): HTMLScriptElement {
+  const el = document.createElement("script");
+  el.src = cacheBust ? `${MONETAG_SDK_SRC}?v=${Date.now()}` : MONETAG_SDK_SRC;
+  el.async = true;
+  el.setAttribute("data-zone", zoneId);
+  el.setAttribute("data-sdk", `show_${zoneId}`);
+  if (cacheBust) el.dataset.aimeMonetagRetry = "1";
+  document.head.appendChild(el);
+  return el;
+}
+
 async function monetagShow(): Promise<MonetagShow> {
   const zoneId = process.env.NEXT_PUBLIC_MONETAG_ZONE_ID;
   if (!zoneId) throw new Error("Monetag is not configured yet.");
-  // SDK tag is preloaded in <head> by the root layout when configured;
-  // loadScript is a no-op fallback if it is missing.
-  await loadScript("//libtl.com/sdk.js", { "data-zone": zoneId, "data-sdk": `show_${zoneId}` });
-  const show = window[`show_${zoneId}`];
-  if (typeof show !== "function") throw new Error("Monetag SDK unavailable right now.");
-  return show as MonetagShow;
+  const ready = getMonetagShowFn(zoneId);
+  if (ready) return ready;
+
+  // SDK tag is preloaded in <head> by the root layout when configured; if it
+  // is missing (or present but still loading), wait for the global itself.
+  const existing = document.querySelector<HTMLScriptElement>(`script[src="${MONETAG_SDK_SRC}"]`);
+  monetagDiag("info", "waiting for SDK", { zoneId, scriptTagPresent: Boolean(existing) });
+  const first = await waitForShow(zoneId, MONETAG_SDK_WAIT_MS, MONETAG_SDK_POLL_MS, getMonetagShowFn, existing ?? appendMonetagScript(zoneId, false));
+  if (first) return first;
+
+  // One retry with a cache-busted URL: covers a failed/blocked first fetch
+  // (ad blocker, flaky network, stale cached error response).
+  monetagDiag("warn", "retrying SDK load with cache-bust", { zoneId });
+  const retry = await waitForShow(zoneId, MONETAG_SDK_WAIT_MS, MONETAG_SDK_POLL_MS, getMonetagShowFn, appendMonetagScript(zoneId, true));
+  if (retry) return retry;
+
+  throw new Error("Monetag SDK did not load (timeout) — check your connection or ad blocker, then try again.");
+}
+
+/** Distinguish "no ad to show" (no fill) from other show failures. */
+export function monetagShowErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  if (/no ad|no fill|not available|failed to verify|no ads/i.test(message))
+    return "No ad available right now — Monetag had no ad to show. Try again in a few minutes.";
+  return message ? `Ad could not be shown: ${message}` : "Ad could not be shown right now. Try again in a few minutes.";
 }
 
 /**
@@ -77,13 +175,23 @@ export async function launchMonetagRewarded(format: "interstitial" | "popup"): P
   const ymid = `${userId}.${crypto.randomUUID()}`;
   const requestVar = format === "popup" ? "rewarded_popup" : "rewarded_ad_center";
   let result: { reward_event_type?: string } | undefined;
-  if (format === "popup") {
-    result = await showAd({ type: "pop", ymid, requestVar });
-  } else {
-    // Preload, then show with the SAME ymid (Monetag docs recommendation).
-    await showAd({ type: "preload", ymid, requestVar }).catch(() => undefined);
-    result = await showAd({ ymid, requestVar });
+  monetagDiag("info", "requesting ad", { format });
+  try {
+    if (format === "popup") {
+      result = await showAd({ type: "pop", ymid, requestVar });
+    } else {
+      // Preload, then show with the SAME ymid (Monetag docs recommendation).
+      await showAd({ type: "preload", ymid, requestVar }).catch((e) => {
+        monetagDiag("warn", "preload failed, showing anyway", { format, error: e instanceof Error ? e.message : String(e) });
+        return undefined;
+      });
+      result = await showAd({ ymid, requestVar });
+    }
+  } catch (e) {
+    monetagDiag("warn", "ad show failed", { format, error: e instanceof Error ? e.message : String(e) });
+    throw new Error(monetagShowErrorMessage(e));
   }
+  monetagDiag("info", "ad finished", { format, rewardEventType: result?.reward_event_type ?? "unknown" });
   if (result?.reward_event_type === "non_valued")
     throw new Error("Ad finished but was not counted as valued by Monetag, so no points were credited.");
 }
