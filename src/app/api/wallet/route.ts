@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
       ? await db.from("wallet_addresses").update(row).eq("id", existing.id).select("*").single()
       : await db.from("wallet_addresses").insert(row).select("*").single();
     if (error) throw error;
-    return NextResponse.json({ ok: true, wallet: data, challenge, note: "Sign this exact message with your wallet, then POST /api/wallet/verify with signatureBase64. Never share seed phrase/private key. Devnet preparation only." });
+    return NextResponse.json({ ok: true, wallet: data, challenge, note: "Sign this exact message with your wallet, then POST /api/wallet/verify with signatureBase64. Never share seed phrase/private key. This signature is not a transaction." });
   } catch (e) { return handleAuthError(e); }
 }
 
@@ -30,7 +30,7 @@ export async function GET() {
     const { data } = await db.from("wallet_addresses")
       .select("address,network,ownership_verified,verified_at,created_at")
       .eq("user_id", s.userId).order("created_at", { ascending: false }).limit(1).maybeSingle();
-    return NextResponse.json({ ok: true, wallet: data ?? null, cluster: "devnet",
-      note: "Devnet preparation only. No mainnet token exists yet. Never share seed phrase/private key." });
+    return NextResponse.json({ ok: true, wallet: data ?? null, cluster: "mainnet-beta",
+      note: "AIME's published Mainnet mint is separate from this wallet ownership check. Claims are not yet open. Never share seed phrase/private key." });
   } catch (e) { return handleAuthError(e); }
 }

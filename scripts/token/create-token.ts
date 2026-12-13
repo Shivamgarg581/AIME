@@ -43,6 +43,8 @@ import {
   createInitializeMint2Instruction,
   createMintToInstruction,
   getAssociatedTokenAddressSync,
+  getMintLen,
+  ExtensionType,
 } from "@solana/spl-token";
 import { writeFileSync } from "fs";
 import {
@@ -58,6 +60,11 @@ import { MAINNET_GENESIS_HASH, TOKEN_CONFIG, supplyBaseUnits } from "./config";
 
 async function main() {
   const execute = process.argv.includes("--execute");
+  // Legacy creation script: never create a duplicate live mint.
+  if (execute) {
+    console.error("REFUSED: AIME is already published at HRYqeRAeHUt6xKGBDxDwgUyCVHbLacyMU8v1RMzDR5y9 on Solana Mainnet.");
+    process.exit(1);
+  }
   const approved = process.env.AIME_MAINNET_APPROVED === "yes";
   if (execute && !approved) {
     console.error(
@@ -94,9 +101,11 @@ async function main() {
     mint: mint.publicKey,
     updateAuthority: owner.publicKey,
   });
-  const mintSpace = mintAccountSpace(metadata);
+  const mintSpace = getMintLen([ExtensionType.MetadataPointer]);
+  // Create base pointer-sized mint, but prepay rent for native metadata realloc.
+  const fullMintSpace = mintAccountSpace(metadata);
   const [mintRent, ataRent] = await Promise.all([
-    connection.getMinimumBalanceForRentExemption(mintSpace),
+    connection.getMinimumBalanceForRentExemption(fullMintSpace),
     connection.getMinimumBalanceForRentExemption(treasuryAtaSpace()),
   ]);
   const estimatedFees = 5000 * 5; // 5 signatures across 2 txs at base fee
@@ -120,7 +129,7 @@ async function main() {
   console.log(`New mint address (not created yet): ${mint.publicKey.toBase58()}`);
   console.log(`Treasury ATA: ${treasuryAta.toBase58()}`);
 
-  // Tx1: allocate mint at full size (incl. metadata TLV), point metadata
+  // Tx1: allocate pointer-only mint space, prepay final rent, point metadata
   // at the mint itself, initialize mint, initialize native metadata.
   // Pointer must be initialized before the mint; metadata after it.
   const tx1 = new Transaction().add(

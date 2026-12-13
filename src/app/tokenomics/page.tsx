@@ -14,10 +14,10 @@ export default async function Tokenomics() {
   const panel = "rounded-2xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md";
   return (
     <WebsiteShell>
-      <section className="max-w-6xl mx-auto px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg">
+      <section className="max-w-7xl mx-auto px-5 py-16 sm:px-8 flex flex-col gap-gutter-lg">
         <div>
           <span className="font-label text-label-sm text-brand-lime">APPROVED ALLOCATION PLAN · 13 DEC 2026</span>
-          <h1 className="font-headline text-headline-lg">AIME Tokenomics</h1>
+          <h1 className="aime-section-title">AIME Tokenomics</h1>
           <p className="font-body text-body-md text-dark-on-surface-variant">
             Total supply 1,000,000,000 AIME · 9 decimals · Token-2022 on Solana Mainnet.
             Mint: <span className="font-mono break-all">{AIME_MINT}</span>{" "}
@@ -39,7 +39,7 @@ export default async function Tokenomics() {
               <div key={a.key} className={a.color} style={{ width: `${a.pct}%` }} title={`${a.label} ${a.pct}%`} />
             ))}
           </div>
-          <table className="w-full font-body text-body-md tabular-nums">
+          <div className="overflow-x-auto"><table className="w-full font-body text-body-md tabular-nums">
             <tbody>
               {APPROVED_TOKENOMICS.map((a) => (
                 <tr key={a.key} className="border-b border-dark-outline-variant">
@@ -50,7 +50,7 @@ export default async function Tokenomics() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">

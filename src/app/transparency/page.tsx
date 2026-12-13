@@ -1,3 +1,4 @@
+import Link from "next/link";
 import WebsiteShell from "@/components/WebsiteShell";
 import { getPublicData } from "@/lib/public-data";
 
@@ -18,7 +19,8 @@ export default async function Transparency() {
       <section className="max-w-6xl mx-auto px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg">
         <div>
           <span className="font-label text-label-sm text-brand-lime">TRANSPARENT RESERVE</span>
-          <h1 className="font-headline text-headline-lg">Transparency</h1>
+          <h1 className="font-headline text-headline-lg">Revenue transparency</h1>
+          <p className="mt-3 max-w-2xl text-sm leading-6 text-dark-on-surface-variant">This page describes the allocation of settled advertising revenue, not the allocation of 1 billion AIME tokens. <Link className="text-brand-lime underline" href="/tokenomics">View approved tokenomics →</Link></p>
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
           <div className="lg:col-span-7 rounded-2xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
@@ -53,7 +55,7 @@ export default async function Transparency() {
               Points are recorded in an append-only ledger. Users cannot edit their own points or financial data.
             </p>
             <p className="font-body text-body-md text-dark-on-surface-variant">
-              No mainnet token is deployed. No token price, supply, conversion ratio or launch date is finalized. Any season date change is announced publicly with a reason.
+              The AIME token's reported Mainnet mint is published. Token circulation and airdrop distribution are separate milestones; there is no established market price or points-to-token conversion ratio. Any season date change is announced publicly with a reason.
             </p>
             <p className="font-body text-body-md text-dark-on-surface-variant">
               Live reserve and distribution reports appear here from real settled revenue only — we do not publish invented numbers, and rewards are funded only by real settled revenue.

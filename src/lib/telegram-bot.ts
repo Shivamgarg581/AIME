@@ -45,7 +45,7 @@ export async function sendTelegramWelcome(chatId: number, startParam?: string) {
     "",
     "🏆 Climb ranks, join <b>Season 1</b> and share real ecosystem rewards.",
     "",
-    "<i>Points are not cryptocurrency yet. Future rewards depend on real settled revenue and published rules. Rewards come from real settled revenue, shared by points.</i>",
+    "<i>AIME Points are off-chain credits, not the existing Mainnet AIME token. Future token distributions require a published snapshot, eligibility rules and a separate claim process.</i>",
     "",
     "👇 Tap <b>Open AIME</b> to start",
   ].join("\n");
@@ -69,7 +69,7 @@ export async function sendTelegramWelcome(chatId: number, startParam?: string) {
 }
 
 export const BOT_COMMANDS: Record<string, string> = {
-  "/start": "💎 <b>Welcome to AIME!</b>\n\nEarn genuine points from tasks, games, ads and referrals.\n\n<i>Points are not cryptocurrency yet; future rewards depend on real settled revenue and published rules. Rewards come from real settled revenue, shared by points.</i>",
+  "/start": "💎 <b>Welcome to AIME!</b>\n\nEarn genuine points from tasks, games, ads and referrals.\n\n<i>AIME Points are off-chain credits, not Mainnet AIME tokens; token claiming is not open yet. Future distributions depend on published rules.</i>",
   "/earn": "🎯 <b>Earn today</b>\n\nOpen AIME → Earn for daily check-in, tasks, quizzes and rewarded ads.",
   "/play": "🎮 <b>Play & earn</b>\n\nOpen AIME → Play for 15 games, including Cyber Runner. Beat your best score!",
   "/airdrop": "🪂 <b>Airdrop</b>\n\nOpen AIME → Airdrop for season status, eligibility and your estimate. Estimates come from real settled revenue and no token price exists yet.",

@@ -180,6 +180,7 @@ export default function AdminToken() {
         ) : <p className="font-body text-body-md text-dark-on-surface-variant">No wallet connected. Connecting only shares your public address.</p>}
       </Panel>
 
+      {!d.deployed && (<>
       <Panel title="Sponsorship">
         <p className="font-body text-body-md">
           <StatusPill status={d.mintAddress ? "active" : "pending"} /> {d.mintAddress ? "Deployment sponsorship campaign closed — token created." : "No active free mainnet sponsorship program found, and no sponsor is connected."}
@@ -235,7 +236,7 @@ export default function AdminToken() {
         </table>
       </Panel>
 
-      <Panel title="Transaction Preview">
+      <Panel title={d.deployed ? "Historical creation preview — locked" : "Transaction Preview"}>
         <ol className="list-decimal ml-5 font-body text-body-md flex flex-col gap-gutter-xs">
           <li>Create Token-2022 mint account ({decimals} decimals, authority = your wallet)</li>
           <li>Initialize Metadata Pointer + native token metadata (name, symbol, logo URI)</li>
@@ -248,8 +249,8 @@ export default function AdminToken() {
             {blockers.map((b) => <li key={b}>• {b}</li>)}
           </ul>
         )}
-        <button className={primaryBtnCls} disabled={blockers.length > 0 || !!signing} onClick={() => setShowConfirm(true)}>
-          Approve in Phantom
+        <button className={primaryBtnCls} disabled={d.deployed || blockers.length > 0 || !!signing} onClick={() => setShowConfirm(true)}>
+          {d.deployed ? "Already deployed — creation locked" : "Approve in Phantom"}
         </button>
         {signing && <p className="font-label text-label-md">{signing}</p>}
         {signError && <p className="font-label text-label-md text-warning">{signError}</p>}
@@ -272,20 +273,32 @@ export default function AdminToken() {
         {result && <p className="font-mono break-all text-body-md">Mint: {result.mint}<br/>Treasury: {result.treasuryAta}{result.tx2 && <><br/>Tx2: {result.tx2}</>}</p>}
       </Panel>
 
+      </>)}
+      {d.deployed && <Panel title="Existing AIME token — creation disabled">
+        <p className="font-body text-body-md text-dark-on-surface-variant">
+          The Mainnet mint is already published. New mint creation, resumed issuance and
+          treasury minting are disabled. Public claims and trading are separate milestones.
+        </p>
+        <p className="font-mono text-body-md break-all mt-3">{d.mintAddress}</p>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <a className={ghostBtnCls} href={`https://explorer.solana.com/address/${d.mintAddress}`} target="_blank" rel="noopener noreferrer">Verify mint</a>
+          <a className={ghostBtnCls} href="/tokenomics">Tokenomics</a>
+        </div>
+      </Panel>}
       <Panel title="Compatibility (metadata-only Token-2022)">
         <ul className="font-body text-body-md flex flex-col gap-gutter-xs">
           {(d.compatibility ?? []).map((line: string) => <li key={line}>• {line}</li>)}
         </ul>
       </Panel>
 
-      <Panel title="Funding Progress (Monetag Revenue)">
+      <Panel title="Ad revenue overview — separate from trading liquidity">
         {d.funding ? (
           <div className="font-body text-body-md flex flex-col gap-gutter-xs">
             <span>Estimated pending ad revenue: ${d.funding.estimatedPendingUsd.toFixed(4)} USD (not settled)</span>
             <span>Settled revenue: ${d.funding.settledUsd.toFixed(2)} USD</span>
             <span>Monetag minimum payout: ${d.funding.monetagPayoutThresholdUsd} — progress {d.funding.payoutProgressPercent.toFixed(1)}%</span>
             <span className="text-dark-on-surface-variant">
-              Deployment target {d.funding.targetSol} SOL. USD-to-SOL conversion is manual (exchange rate + KYC);
+              Historical deployment target {d.funding.targetSol} SOL — not the trading-liquidity budget. USD-to-SOL conversion is manual (exchange rate + KYC);
               estimated revenue is based on real settled revenue and never counts as settled until payout is recorded.
             </span>
           </div>
@@ -303,10 +316,10 @@ export default function AdminToken() {
         </>)}
       </Panel>
 
-      <Panel title="Treasury & Allocations (Approved Plan)">
+      <Panel title="Approved tokenomics plan — no transfers yet">
         <table className="w-full font-body text-body-md tabular-nums">
           <tbody>
-            {Object.entries(d.allocationsApproved ?? {}).map(([k, v]: any) => (
+            {Object.entries(d.allocationsApproved ?? d.allocationsUnapproved ?? {}).map(([k, v]: any) => (
               <tr key={k} className="border-b border-dark-outline-variant">
                 <td className="py-2">{k}</td><td className="py-2 text-right">{v}%</td>
                 <td className="py-2 text-right">{supplyValid ? Math.round(supplyNum * v / 100).toLocaleString("en-US") : "—"} AIME</td>
@@ -314,10 +327,10 @@ export default function AdminToken() {
             ))}
           </tbody>
         </table>
-        <p className="font-label text-label-sm text-warning">Approved 13 Dec 2026 as allocation plan only — no transfers, distribution or liquidity without your explicit approval. Public page: /tokenomics</p>
+        <p className="font-label text-label-sm text-warning">Owner-approved allocation policy only. This display does not mean tokens are transferred, vested on-chain or released. Each treasury transaction requires separate approval.</p>
       </Panel>
 
-      {showConfirm && (
+      {showConfirm && !d.deployed && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-gutter-lg z-50">
           <div className="rounded-2xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg max-w-md flex flex-col gap-gutter-md">
             <h2 className="font-headline text-title-lg">Final Preview — Approve AIME Creation</h2>

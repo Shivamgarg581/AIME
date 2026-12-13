@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import WebsiteShell from "@/components/WebsiteShell";
 import QrCode from "@/components/QrCode";
+import { AIME_MINT_ADDRESS } from "@/lib/public-data";
 
 type SponsorStatus = {
   configured: boolean;
@@ -65,7 +66,7 @@ export default function Sponsor() {
 
   const address = status?.address ?? null;
   const progress = status?.progressPercent ?? null;
-  const closed = status?.campaignClosed === true;
+  const closed = Boolean(AIME_MINT_ADDRESS) || status?.campaignClosed === true;
 
   return (
     <WebsiteShell>
@@ -105,7 +106,7 @@ export default function Sponsor() {
         </div>
 
         <div className={`${cardCls} flex flex-col gap-gutter-md`}>
-          <h2 className="font-headline text-title-lg">Funding progress (live)</h2>
+          <h2 className="font-headline text-title-lg">Deployment sponsorship — closed</h2>
           {status === null ? (
             <p className="font-body text-body-md text-dark-on-surface-variant">Loading live status…</p>
           ) : !status.configured || !address ? (
@@ -116,8 +117,7 @@ export default function Sponsor() {
           ) : closed ? (
             <div className="flex flex-col gap-gutter-sm">
               <p className="font-body text-body-lg text-brand-lime">
-                ✅ Campaign funded and closed — {sol(status.balanceLamports ?? 0)} SOL received,
-                covering the {sol(status.targetLamports)} SOL target. Thank you to every sponsor.
+                ✅ The token deployment sponsorship campaign is closed. The current wallet balance is not a total of sponsorship received. No further payment is requested for token creation.
               </p>
               <p className="font-body text-body-md text-dark-on-surface-variant">
                 No further sponsorship is needed. The token was created after the
