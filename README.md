@@ -43,3 +43,4 @@ Admin sign-in link live
 Balance fix live
 Mint fix live
 Resume Tx2 live
+AIME token created on mainnet
