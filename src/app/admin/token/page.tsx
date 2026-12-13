@@ -23,6 +23,7 @@ export default function AdminToken() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [signing, setSigning] = useState("");
   const [signError, setSignError] = useState("");
+  const [resumeMint, setResumeMint] = useState("HRYqeRAeHUt6xKGBDxDwgUyCVHbLacyMU8v1RMzDR5y9");
   const [result, setResult] = useState<{ mint: string; treasuryAta: string; tx1?: string; tx2?: string } | null>(null);
 
   async function connect(name: "Phantom" | "Solflare") {
@@ -94,6 +95,30 @@ export default function AdminToken() {
           ? "You rejected the transaction in Phantom. Nothing was broadcast for that step."
           : `Signing failed: ${e?.message ?? e}. Check the signatures below before retrying — do not create a second mint if Tx1 already confirmed.`,
       );
+    }
+  }
+
+  async function resumeTx2() {
+    setSignError("");
+    const provider = (window as any).solana;
+    if (!provider?.signAndSendTransaction) { setSignError("Connect Phantom first."); return; }
+    try {
+      setSigning("Preparing Tx2 (treasury + mint supply)…");
+      const { postJson } = await import("@/components/ui");
+      const prep2 = await postJson("/api/admin/token/prepare", {
+        supply: supply.replace(/,/g, ""), decimals, ownerAddress: wallet?.address,
+        refreshTx2: { mintAddress: resumeMint.trim() },
+      });
+      if (!prep2.json.ok) throw new Error(prep2.json.message ?? "Tx2 prepare failed");
+      const { Transaction } = await import("@solana/web3.js");
+      setSigning("Approve Tx2 in Phantom…");
+      const tx2 = Transaction.from(Uint8Array.from(atob(prep2.json.tx2), (ch) => ch.charCodeAt(0)));
+      const sent2 = await provider.signAndSendTransaction(tx2);
+      setResult({ mint: resumeMint.trim(), treasuryAta: prep2.json.treasuryAta, tx2: sent2.signature });
+      setSigning("Tx2 sent. AIME supply minted to treasury — verify on Explorer below.");
+    } catch (e: any) {
+      setSigning("");
+      setSignError(`Tx2 failed: ${e?.message ?? e}`);
     }
   }
 
@@ -235,6 +260,15 @@ export default function AdminToken() {
             {result.tx2 && <span>Tx2: <a className="underline break-all" href={`https://explorer.solana.com/tx/${result.tx2}`} target="_blank" rel="noreferrer">{result.tx2}</a></span>}
           </div>
         )}
+      </Panel>
+
+      <Panel title="Resume Tx2 (mint already created)">
+        <p className="font-body text-body-md text-dark-on-surface-variant">If Tx1 confirmed but confirmation polling stalled, enter the mint address and finish Tx2 (treasury + supply). Do not create a second mint.</p>
+        <input className={inputCls} value={resumeMint} onChange={(e) => setResumeMint(e.target.value)} />
+        <button className={primaryBtnCls} onClick={resumeTx2} disabled={!wallet}>Finish Tx2 in Phantom</button>
+        {signing && <p className="font-body text-body-md">{signing}</p>}
+        {signError && <p className="font-body text-body-md text-red-400">{signError}</p>}
+        {result && <p className="font-mono break-all text-body-md">Mint: {result.mint}<br/>Treasury: {result.treasuryAta}{result.tx2 && <><br/>Tx2: {result.tx2}</>}</p>}
       </Panel>
 
       <Panel title="Compatibility (metadata-only Token-2022)">
