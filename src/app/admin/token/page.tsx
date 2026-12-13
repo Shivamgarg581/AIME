@@ -34,12 +34,10 @@ export default function AdminToken() {
       const address = (res?.publicKey ?? provider.publicKey)?.toString();
       if (!address) throw new Error("no public key returned");
       setWallet({ name, address });
-      const r = await fetch(MAINNET_RPC, {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getBalance", params: [address] }),
-      });
-      const j = await r.json();
-      setBalance(typeof j?.result?.value === "number" ? j.result.value : null);
+      // Server-side balance read (public RPC blocks some browsers).
+      const r = await fetch("/api/sponsor");
+      const j = await r.json().catch(() => null);
+      setBalance(typeof j?.balanceLamports === "number" ? j.balanceLamports : null);
     } catch { setWalletMsg(`${name} connection was cancelled or failed. Nothing was signed.`); }
   }
 
