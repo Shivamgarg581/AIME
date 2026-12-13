@@ -4,9 +4,11 @@ import { z } from "zod";
 import { requireSession, handleAuthError, jsonError } from "@/lib/auth";
 import { requireDb } from "@/lib/supabase-server";
 import { isValidSolanaAddress, buildOwnershipChallenge } from "@/lib/solana";
+import { checkRateLimit } from "@/lib/rate-limit";
 export async function POST(req: NextRequest) {
   try {
     const s = requireSession(); const db = requireDb();
+    if (!checkRateLimit(`wallet:${s.userId}`, 10, 60_000).allowed) return jsonError(429, "rate_limited", "Slow down");
     const { address } = z.object({ address: z.string().min(32).max(44) }).parse(await req.json());
     if (!isValidSolanaAddress(address)) return jsonError(400, "invalid_address", "Not a valid Solana address");
     const { data: existing } = await db.from("wallet_addresses").select("*").eq("network", "solana").eq("address", address).maybeSingle();
@@ -19,7 +21,7 @@ export async function POST(req: NextRequest) {
       ? await db.from("wallet_addresses").update(row).eq("id", existing.id).select("*").single()
       : await db.from("wallet_addresses").insert(row).select("*").single();
     if (error) throw error;
-    return NextResponse.json({ ok: true, wallet: data, challenge, note: "Sign this exact message with your wallet, then POST /api/wallet/verify with signatureBase64. Never share seed phrase/private key. This signature is not a transaction." });
+    return NextResponse.json({ ok: true, wallet: { address: data.address, ownership_verified: data.ownership_verified }, challenge, note: "Sign this exact message with your wallet, then POST /api/wallet/verify with signatureBase64. Never share seed phrase/private key." });
   } catch (e) { return handleAuthError(e); }
 }
 
@@ -31,6 +33,6 @@ export async function GET() {
       .select("address,network,ownership_verified,verified_at,created_at")
       .eq("user_id", s.userId).order("created_at", { ascending: false }).limit(1).maybeSingle();
     return NextResponse.json({ ok: true, wallet: data ?? null, cluster: "mainnet-beta",
-      note: "AIME's published Mainnet mint is separate from this wallet ownership check. Claims are not yet open. Never share seed phrase/private key." });
+      note: "$AIME is on Solana mainnet (no liquidity yet). Never share seed phrase/private key." });
   } catch (e) { return handleAuthError(e); }
 }

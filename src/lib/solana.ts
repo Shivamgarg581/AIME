@@ -3,13 +3,13 @@
  *
  * Implemented without external dependencies: base58 decoding is done here.
  *
- * Wallet ownership verification signs a message; it never transfers funds.
- * The existing Mainnet token and future token-claim eligibility are separate
- * from proof of wallet address control.
+ * The $AIME token exists on Solana mainnet (no liquidity yet). Wallet
+ * linking records an address for a possible future distribution. Signing
+ * an ownership challenge moves no funds and is not a transaction.
  */
 
 export const SOLANA_DEVNET_NOTE =
-  "Wallet linking only proves address ownership; the existing Mainnet AIME token is not automatically claimable.";
+  "$AIME exists on Solana mainnet with no liquidity yet. Wallet linking only records your address for a possible future distribution.";
 
 const BASE58_ALPHABET =
   "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
@@ -76,7 +76,7 @@ export function buildOwnershipChallenge(address: string, nonce: string): string 
     "",
     `Address: ${address}`,
     `Nonce: ${nonce}`,
-    "Network: Solana Mainnet (message signature only; no transaction)",
+    "Network: Solana mainnet-beta",
     "",
     "Sign this message to prove you control this wallet.",
     "This is not a transaction and moves no funds.",

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireSession, handleAuthError, jsonError } from "@/lib/auth";
 import { requireDb } from "@/lib/supabase-server";
+import { normalizeChatId, verifyChatMembership } from "@/lib/telegram-membership";
 export const dynamic = "force-dynamic";
 export async function GET() {
   try {
@@ -54,7 +55,18 @@ export async function POST(req: NextRequest) {
       if (score < Math.ceil(correct.length * 0.6))
         return NextResponse.json({ ok: false, code: "quiz_failed", message: `Score ${score}/${correct.length} — need 60% to earn. Try again.`, score }, { status: 422 });
     }
-    if (task.verification_mode === "manual" || task.requires_proof) {
+    // Telegram join tasks: verify real membership via getChatMember instead
+    // of trusting a click/proof. Configured by task.config.telegramChat
+    // (e.g. "@aime_announcements"); bot must be admin of that chat.
+    const chatId = normalizeChatId(task.config?.telegramChat ?? task.config?.telegramChatId ?? task.config?.channelUsername);
+    if (chatId) {
+      const membership = await verifyChatMembership(chatId, s.telegramId);
+      if (!membership.ok && membership.reason === "not_member")
+        return jsonError(403, "not_member", `Join ${chatId} first, then claim this task`);
+      if (!membership.ok)
+        return jsonError(502, "verification_unavailable", "Could not verify Telegram membership right now — try again shortly");
+      // Verified member: fall through to automatic completion below.
+    } else if (task.verification_mode === "manual" || task.requires_proof) {
       const { data, error } = await db.from("task_submissions")
         .insert({ user_id: s.userId, task_id: task.id, proof: { text: body.submission ?? "" }, status: "pending" })
         .select("*").single();
