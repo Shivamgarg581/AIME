@@ -9,7 +9,7 @@ import { jsonError, handleError } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 const bodySchema = z.object({ initData: z.string().min(10).max(8192) });
-function makeReferralCode() { return Math.random().toString(36).slice(2, 8).toUpperCase(); }
+function makeReferralCode() { return require("node:crypto").randomBytes(4).toString("hex").slice(0,6).toUpperCase(); }
 
 export async function POST(req: NextRequest) {
   try {
@@ -22,8 +22,7 @@ export async function POST(req: NextRequest) {
     if (!result.ok) return jsonError(401, "invalid_init_data", `Telegram validation failed: ${result.reason}`);
     const db = requireDb();
     const tg = result.user;
-    const { data: existing, error: lookupError } = await db.from("users").select("*").eq("telegram_id", tg.id).maybeSingle();
-    if (lookupError) throw lookupError;
+    const { data: existing } = await db.from("users").select("*").eq("telegram_id", tg.id).maybeSingle();
     let user = existing;
     if (!user) {
       const { data, error } = await db.from("users").insert({

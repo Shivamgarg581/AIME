@@ -14,7 +14,7 @@ export default function AdminSystem() {
     ["Session Signing", Boolean(integrations.session)],
     ["Monetag Postbacks", Boolean(integrations.monetag)],
     ["Adsgram Postbacks", Boolean(integrations.adsgram)],
-    ["Solana RPC Devnet Preview", String(integrations.solanaCluster ?? "devnet")],
+    ["Solana RPC Cluster", String(integrations.solanaCluster ?? "unknown")],
   ];
   return (
     <div className="flex flex-col gap-gutter-lg">

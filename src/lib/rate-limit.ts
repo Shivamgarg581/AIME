@@ -43,6 +43,7 @@ function checkBucket(
   assertPositive(windowMs, "windowMs");
   assertPositive(cost, "cost");
 
+  if (buckets.size > 10000 && !buckets.has(key)) { const oldest = buckets.keys().next().value; if (oldest) buckets.delete(oldest); }
   let bucket = buckets.get(key);
   // If the caller changed the limit/window for this key, start fresh rather
   // than mixing two configurations in one bucket.
