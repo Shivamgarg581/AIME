@@ -72,3 +72,4 @@ Telegram auth fix live
 Auth fix deploy retry
 Monetag secret rotated
 Monetag deploy retry
+Domain live aimecrypto.cyou
