@@ -41,3 +41,4 @@ AIME privacy and terms live
 AIME token deployment ready
 Admin sign-in link live
 Balance fix live
+Mint fix live
