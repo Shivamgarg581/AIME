@@ -303,10 +303,10 @@ export default function AdminToken() {
         </>)}
       </Panel>
 
-      <Panel title="Treasury & Allocations (UNAPPROVED)">
+      <Panel title="Treasury & Allocations (Approved Plan)">
         <table className="w-full font-body text-body-md tabular-nums">
           <tbody>
-            {Object.entries(d.allocationsUnapproved).map(([k, v]: any) => (
+            {Object.entries(d.allocationsApproved ?? {}).map(([k, v]: any) => (
               <tr key={k} className="border-b border-dark-outline-variant">
                 <td className="py-2">{k}</td><td className="py-2 text-right">{v}%</td>
                 <td className="py-2 text-right">{supplyValid ? Math.round(supplyNum * v / 100).toLocaleString("en-US") : "—"} AIME</td>
@@ -314,7 +314,7 @@ export default function AdminToken() {
             ))}
           </tbody>
         </table>
-        <p className="font-label text-label-sm text-warning">Placeholder percentages only — not approved, not published, no distribution without your approval.</p>
+        <p className="font-label text-label-sm text-warning">Approved 13 Dec 2026 as allocation plan only — no transfers, distribution or liquidity without your explicit approval. Public page: /tokenomics</p>
       </Panel>
 
       {showConfirm && (

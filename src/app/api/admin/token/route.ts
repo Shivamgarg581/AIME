@@ -74,11 +74,12 @@ export async function GET() {
         "Jupiter — supported",
         "Raydium CPMM/CLMM — supported; legacy AMM v4 — not supported",
       ],
-      allocationsUnapproved: {
-        "Community airdrop": 40, "Future earning rewards": 25,
-        "Ecosystem treasury": 15, "Development": 8, "Founder": 5,
-        "Partnerships": 4, "Future liquidity": 3,
+      allocationsApproved: {
+        "Community rewards & airdrops": 50, "Ecosystem treasury": 20,
+        "Future liquidity": 10, "Development (vesting)": 10,
+        "Founder (vesting)": 5, "Partnerships": 5,
       },
+      tokenomicsNote: "Approved 13 Dec 2026 as plan only — no transfers authorized.",
     });
   } catch (e) { return handleAuthError(e); }
 }

@@ -32,6 +32,7 @@ export default function WebsiteShell({ children }: { children: React.ReactNode }
           <div className="flex flex-wrap items-center gap-gutter-lg">
             <Link href="/advertiser" className="font-label text-label-md hover:text-dark-on-surface">Advertiser &amp; Dev Portal</Link>
             <Link href="/sponsor" className="font-label text-label-md hover:text-dark-on-surface">Sponsor Deployment</Link>
+            <Link href="/tokenomics" className="font-label text-label-md hover:text-dark-on-surface">Tokenomics</Link>
             <Link href="/transparency" className="font-label text-label-md hover:text-dark-on-surface">Transparency</Link>
             <Link href="/earn-info" className="font-label text-label-md hover:text-dark-on-surface">How to Earn</Link>
             <a href={BOT_URL} className="font-label text-label-md hover:text-dark-on-surface">Telegram Bot</a>

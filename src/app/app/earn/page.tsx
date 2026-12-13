@@ -68,11 +68,12 @@ const CATEGORIES_23: { icon: string; color: string; title: string; sub: string; 
   { icon: "video_call", color: "text-dark-primary", title: "15. Content Creation", sub: "Guides & reels", cat: "community" },
   { icon: "person_add", color: "text-brand-lime", title: "16. Verified Referrals", sub: "Anti-fraud gated", href: "/app/referrals" },
   { icon: "confirmation_number", color: "text-brand-gold", title: "17. Redeem Codes", sub: "Event & partner codes", href: "/app/ledger" },
-  { icon: "sports_esports", color: "text-dark-primary", title: "18. Gaming Rewards", sub: "15 skill-based games", href: "/app/play" },
-  { icon: "bolt", color: "text-brand-lime", title: "19. Skill Challenges", sub: "No wagering", cat: "seasonal" },
-  { icon: "celebration", color: "text-brand-gold", title: "20. Seasonal Events", sub: "Season 1 sprints", cat: "seasonal" },
-  { icon: "star", color: "text-brand-cyan", title: "21. Special Campaigns", sub: "Limited-time drops", cat: "seasonal" },
-  { icon: "military_tech", color: "text-brand-lime", title: "22. Achievements", sub: "Ranks & badges", href: "/app/ledger" },
+  { icon: "ads_click", color: "text-brand-gold", title: "18. Tap & Earn", sub: "Tap coin · energy · daily cap", href: "/app/play/tap" },
+  { icon: "sports_esports", color: "text-dark-primary", title: "19. Gaming Rewards", sub: "15 skill-based games", href: "/app/play" },
+  { icon: "bolt", color: "text-brand-lime", title: "20. Skill Challenges", sub: "No wagering", cat: "seasonal" },
+  { icon: "celebration", color: "text-brand-gold", title: "21. Seasonal Events", sub: "Season 1 sprints", cat: "seasonal" },
+  { icon: "star", color: "text-brand-cyan", title: "22. Special Campaigns", sub: "Limited-time drops", cat: "seasonal" },
+  { icon: "military_tech", color: "text-brand-lime", title: "23. Achievements", sub: "Ranks & badges", href: "/app/ledger" },
 ];
 
 export default function Earn() {

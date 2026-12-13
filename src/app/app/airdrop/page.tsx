@@ -74,6 +74,54 @@ export default function Airdrop() {
       </section>
 
       <section className="rounded-xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 className="font-headline text-title-lg">Eligibility Checker</h2>
+        {(d?.eligibilityChecker?.criteria ?? []).map((c: any) => (
+          <div key={c.key} className="flex items-start gap-gutter-md">
+            <span className={`material-symbols-outlined mt-0.5 text-[20px] ${c.met ? "text-success" : "text-warning"}`}
+              style={{ fontVariationSettings: "'FILL' 1" }}>{c.met ? "check_circle" : "pending"}</span>
+            <div>
+              <h3 className="font-title text-title-md">{c.label}</h3>
+              <p className="font-body text-body-md text-dark-on-surface-variant">{c.detail}</p>
+            </div>
+          </div>
+        ))}
+        {!d && <p className="font-body text-body-md text-dark-on-surface-variant">Sign in with Telegram to check your eligibility.</p>}
+        <div className="rounded-lg bg-dark-surface-container-low border border-dark-outline-variant p-gutter-md flex flex-col gap-1">
+          <span className="font-label text-label-md text-dark-on-surface-variant">Estimated $AIME allocation</span>
+          <span className="font-headline text-headline-md text-brand-gold tabular-nums">
+            {d?.tokenEstimate?.available ? `${fmt(d.tokenEstimate.estimatedTokens)} AIME` : "Not available yet"}
+          </span>
+          <p className="font-body text-body-md text-dark-on-surface-variant">
+            {d?.tokenEstimate?.note ?? "Estimate uses proposed, unapproved tokenomics (50% community pool), shared by verified points."}
+          </p>
+          {d?.token?.mint && (
+            <p className="font-mono text-mono-sm text-dark-on-surface-variant break-all">
+              Mint: {d.token.mint} · {d.token.network} · {d.token.standard}
+            </p>
+          )}
+        </div>
+      </section>
+
+      <section className="rounded-xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <div className="flex items-center justify-between gap-gutter-md">
+          <h2 className="font-headline text-title-lg">Proposed Tokenomics</h2>
+          <span className="px-gutter-sm py-0.5 rounded-full bg-warning/15 text-warning">
+            <span className="font-label text-label-sm">Proposed · not yet approved</span>
+          </span>
+        </div>
+        {(d?.proposedTokenomics?.allocations ?? []).map((a: any) => (
+          <div key={a.key} className="flex items-center justify-between gap-gutter-md">
+            <span className="font-body text-body-md text-dark-on-surface-variant">{a.label}</span>
+            <span className="font-label text-label-md tabular-nums">{a.pct}% · {fmt(a.tokens)}</span>
+          </div>
+        ))}
+        <p className="font-label text-label-sm text-dark-on-surface-variant">
+          Supply 1,000,000,000 AIME. Allocation, vesting and snapshot rules are
+          published before any distribution.
+        </p>
+      </section>
+
+      <section className="rounded-xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-gutter-sm">
             <span className="material-symbols-outlined text-brand-violet text-[20px]">account_balance_wallet</span>
