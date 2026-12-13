@@ -76,3 +76,5 @@ Domain live aimecrypto.cyou
 Continue on Vercel
 
 Deploy diagnostics
+
+SDK fix deploy
