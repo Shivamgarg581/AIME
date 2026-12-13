@@ -18,18 +18,19 @@ export async function GET() {
     const s = requireSession(); const db = requireDb();
     const startOfToday = new Date(); startOfToday.setHours(0, 0, 0, 0);
 
-    const [{ data: providerRows }, { data: placements }, { data: todayEvents }, { data: recentRewards }] =
+    const [{ data: providerRows, error: providerError }, { data: placements, error: placementError }, { data: todayEvents, error: eventError }, { data: recentRewards, error: ledgerError }] =
       await Promise.all([
         db.from("ad_providers").select("id,slug,name,is_active"),
-        db.from("ad_placements").select("*").eq("format", "rewarded"),
+        db.from("ad_placements").select("*").eq("format", "rewarded").eq("is_active", true),
         db.from("ad_events").select("id,provider_id,points_awarded,created_at")
-          .eq("user_id", s.userId).eq("event_type", "rewarded")
+          .eq("user_id", s.userId).eq("event_type", "rewarded").gt("points_awarded", 0)
           .gte("created_at", startOfToday.toISOString()).order("created_at", { ascending: false }),
         db.from("points_ledger").select("id,reason,amount_points,status,created_at")
           .eq("user_id", s.userId).eq("source_type", "ad")
           .order("created_at", { ascending: false }).limit(10),
       ]);
 
+    for (const error of [providerError, placementError, eventError, ledgerError]) if (error) throw error;
     const providers = (Object.keys(AD_PROVIDERS) as AdProviderId[]).map((id) => {
       const meta = AD_PROVIDERS[id];
       const row = (providerRows ?? []).find((p: any) => p.slug === id);
