@@ -12,3 +12,6 @@ keys/
 owner-keypair.json
 fee-payer-keypair.json
 token-deployment-secrets.json
+.open-next/
+.wrangler/
+.dev.vars*

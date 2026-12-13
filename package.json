@@ -12,7 +12,11 @@
     "token:estimate": "tsx scripts/token/estimate.ts",
     "token:wallet": "tsx scripts/token/create-wallet.ts",
     "token:create": "tsx scripts/token/create-token.ts",
-    "token:verify": "tsx scripts/token/verify.ts"
+    "token:verify": "tsx scripts/token/verify.ts",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
     "@solana/spl-token": "^0.4.15",
@@ -26,6 +30,7 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.14.9",
     "@types/node": "^20.16.0",
     "@types/qrcode": "^1.5.5",
     "@types/react": "^18.3.5",
@@ -35,7 +40,8 @@
     "tailwindcss": "^3.4.14",
     "tsx": "^4.23.15",
     "typescript": "^5.6.2",
-    "vitest": "^2.1.3"
+    "vitest": "^2.1.3",
+    "wrangler": "^4.173.1"
   },
   "engines": {
     "node": ">=18.17"
