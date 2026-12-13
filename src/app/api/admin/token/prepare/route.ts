@@ -176,11 +176,13 @@ export async function POST(req: NextRequest) {
       uri: AIME_TOKEN.metadataUri,
       additionalMetadata: [] as [string, string][],
     };
-    const mintSpace =
-      getMintLen([ExtensionType.MetadataPointer]) + 4 + pack(metadata).length;
+    // Create with base mint space only (InitializeMint2 rejects oversized
+    // accounts); fund full rent so metadata initialize can realloc.
+    const mintSpace = getMintLen([ExtensionType.MetadataPointer]);
+    const fullMintSpace = mintSpace + 4 + pack(metadata).length;
     const ataSpace = getAccountLen([ExtensionType.ImmutableOwner]);
     const [mintRent, ataRent] = await Promise.all([
-      connection.getMinimumBalanceForRentExemption(mintSpace),
+      connection.getMinimumBalanceForRentExemption(fullMintSpace),
       connection.getMinimumBalanceForRentExemption(ataSpace),
     ]);
 
