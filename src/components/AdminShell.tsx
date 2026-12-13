@@ -18,6 +18,7 @@ const NAV: [string, string, string][] = [
   ["/admin/revenue", "payments", "Revenue & Allocation"],
   ["/admin/announcements", "campaign", "Announcements"],
   ["/admin/token", "token", "AIME Token"],
+  ["/admin/marketing", "hub", "AI Marketing Manager"],
 ];
 const TITLES: Record<string, [string, string]> = {
   "/admin": ["Operations & Revenue Control", "Real-time ledger, ad provider settlements, and Season 1 reserve allocation"],
@@ -29,6 +30,7 @@ const TITLES: Record<string, [string, string]> = {
   "/admin/revenue": ["Revenue & Allocation", "Settled revenue, reserves, and the future-revenue split"],
   "/admin/announcements": ["Announcements", "Publish updates users see in the Mini App"],
   "/admin/token": ["AIME Token", "Solana Mainnet token creation, cost, sponsorship and treasury"],
+  "/admin/marketing": ["AI Marketing Manager", "Social accounts, content drafts, approval workflow and calendar"],
 };
 // Designer modal categories -> existing task category enums (API maps to slugs).
 const CATEGORY_MAP: Record<string, string> = {
