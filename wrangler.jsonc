@@ -1,1 +1,30 @@
-{"$schema":"node_modules/wrangler/config-schema.json","assets":{"binding":"ASSETS","directory":".open-next/assets"},"compatibility_date":"2025-08-16","compatibility_flags":["nodejs_compat","global_fetch_strictly_public"],"main":".open-next/worker.js","name":"aimecrypto","observability":{"enabled":true}}
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "assets": {
+    "binding": "ASSETS",
+    "directory": ".open-next/assets"
+  },
+  "compatibility_date": "2025-08-16",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "main": ".open-next/worker.js",
+  "name": "aimecrypto",
+  "observability": {
+    "enabled": true
+  },
+  "keep_vars": true,
+  "vars": {
+    "NEXT_PUBLIC_SUPABASE_URL": "https://npuzicrmqrerxvcxtlbc.supabase.co",
+    "NEXT_PUBLIC_TELEGRAM_BOT_USERNAME": "OfficialAimeBot",
+    "NEXT_PUBLIC_TELEGRAM_MINI_APP_SHORT_NAME": "app",
+    "NEXT_PUBLIC_SOLANA_RPC_URL": "https://api.mainnet-beta.solana.com",
+    "NEXT_PUBLIC_APP_URL": "https://aimecrypto.technoxfun.workers.dev",
+    "AIME_DEV_MOCK_ADS": "false",
+    "ADMIN_TELEGRAM_IDS": "8826493785",
+    "NEXT_PUBLIC_MONETAG_ZONE_ID": "12477738",
+    "NEXT_PUBLIC_AIME_MINT_ADDRESS": "HRYqeRAeHUt6xKGBDxDwgUyCVHbLacyMU8v1RMzDR5y9",
+    "NEXT_PUBLIC_AIME_FUNDING_ADDRESS": "6cobVQNAS3hZEEKCYsA2Kv9KfAw6HdsShq8Whix4sDUf"
+  }
+}
