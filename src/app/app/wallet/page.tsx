@@ -3,9 +3,9 @@
  * Solana Wallet & Claim Center — designer layout from
  * aime_wallet_claim_center.html wired to the real wallet APIs:
  * GET/POST /api/wallet (save public address, get ownership challenge)
- * and POST /api/wallet/verify (ed25519 signature check, devnet prep).
- * Claim stays honestly locked: no snapshot/allocation or mainnet token
- * exists yet. AIME never asks for a seed phrase or private key.
+ * and POST /api/wallet/verify (ed25519 signature verification).
+ * The Mainnet token exists but claiming remains locked until an approved
+ * snapshot and distribution system launch. No seed phrase is needed.
  */
 import { useRef, useState } from "react";
 import Link from "next/link";
@@ -42,7 +42,7 @@ export default function WalletClaimCenter() {
       address: (address.trim() || wallet?.address) as string, signatureBase64: signature.trim(),
     });
     setBusy(false);
-    if (json.ok) { setMsg("Ownership verified (devnet preparation). No mainnet token exists yet."); walletApi.reload(); airdrop.reload(); }
+    if (json.ok) { setMsg("Ownership verified. No funds moved and token claims are not open."); walletApi.reload(); airdrop.reload(); }
     else setMsg(json.message ?? "Signature does not prove ownership");
   }
   function switchWallet() {
@@ -58,12 +58,12 @@ export default function WalletClaimCenter() {
 
       <section className="rounded-2xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
         <div className="flex items-center justify-between">
-          <span className="font-label text-label-sm text-dark-primary">SOLANA TESTNET PREVIEW</span>
+          <span className="font-label text-label-sm text-dark-primary">SOLANA MAINNET · CLAIMS LOCKED</span>
           <span className="font-mono text-mono-sm text-dark-on-surface-variant">{short(wallet?.address)}</span>
         </div>
         <div>
-          <span className="font-label text-label-md text-dark-on-surface-variant block">Future $AIME Token Balance</span>
-          <span className="font-headline text-display-lg-mobile tabular-nums">0.00 $AIME</span>
+          <span className="font-label text-label-md text-dark-on-surface-variant block">Current claimable AIME</span>
+          <span className="font-headline text-display-lg-mobile tabular-nums">Not available</span>
         </div>
         <p className="font-body text-body-md text-dark-on-surface-variant">
           AIME never requests your private key or recovery phrase. On-chain claims unlock after Season 1 snapshot.
@@ -93,7 +93,7 @@ export default function WalletClaimCenter() {
       <section className="rounded-2xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
         <h2 className="font-headline text-title-lg">{wallet ? "Update Wallet" : "Connect Wallet"}</h2>
         <p className="font-body text-body-md text-dark-on-surface-variant">
-          Save a public Solana address and prove ownership by signing a message. Never enter a seed phrase or private key. No mainnet token exists yet.
+          Save a public Solana address and prove ownership by signing a message. Never enter a seed phrase or private key. The official Mainnet mint exists, but AIME claims are not open yet.
         </p>
         {walletApi.error && <DesignerNotice message={walletApi.error} />}
         <div className="flex flex-col gap-gutter-sm">

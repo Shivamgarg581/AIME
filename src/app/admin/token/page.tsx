@@ -235,7 +235,7 @@ export default function AdminToken() {
         </table>
       </Panel>
 
-      <Panel title="Transaction Preview">
+      <Panel title={d.deployed ? "Historical creation preview — locked" : "Transaction Preview"}>
         <ol className="list-decimal ml-5 font-body text-body-md flex flex-col gap-gutter-xs">
           <li>Create Token-2022 mint account ({decimals} decimals, authority = your wallet)</li>
           <li>Initialize Metadata Pointer + native token metadata (name, symbol, logo URI)</li>
@@ -248,8 +248,8 @@ export default function AdminToken() {
             {blockers.map((b) => <li key={b}>• {b}</li>)}
           </ul>
         )}
-        <button className={primaryBtnCls} disabled={blockers.length > 0 || !!signing} onClick={() => setShowConfirm(true)}>
-          Approve in Phantom
+        <button className={primaryBtnCls} disabled={d.deployed || blockers.length > 0 || !!signing} onClick={() => setShowConfirm(true)}>
+          {d.deployed ? "Already deployed — creation locked" : "Approve in Phantom"}
         </button>
         {signing && <p className="font-label text-label-md">{signing}</p>}
         {signError && <p className="font-label text-label-md text-warning">{signError}</p>}
@@ -303,10 +303,10 @@ export default function AdminToken() {
         </>)}
       </Panel>
 
-      <Panel title="Treasury & Allocations (UNAPPROVED)">
+      <Panel title="Approved tokenomics plan — no transfers yet">
         <table className="w-full font-body text-body-md tabular-nums">
           <tbody>
-            {Object.entries(d.allocationsUnapproved).map(([k, v]: any) => (
+            {Object.entries(d.allocationsApproved ?? d.allocationsUnapproved ?? {}).map(([k, v]: any) => (
               <tr key={k} className="border-b border-dark-outline-variant">
                 <td className="py-2">{k}</td><td className="py-2 text-right">{v}%</td>
                 <td className="py-2 text-right">{supplyValid ? Math.round(supplyNum * v / 100).toLocaleString("en-US") : "—"} AIME</td>
@@ -314,10 +314,10 @@ export default function AdminToken() {
             ))}
           </tbody>
         </table>
-        <p className="font-label text-label-sm text-warning">Placeholder percentages only — not approved, not published, no distribution without your approval.</p>
+        <p className="font-label text-label-sm text-warning">Owner-approved allocation policy only. This display does not mean tokens are transferred, vested on-chain or released. Each treasury transaction requires separate approval.</p>
       </Panel>
 
-      {showConfirm && (
+      {showConfirm && !d.deployed && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-gutter-lg z-50">
           <div className="rounded-2xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg max-w-md flex flex-col gap-gutter-md">
             <h2 className="font-headline text-title-lg">Final Preview — Approve AIME Creation</h2>

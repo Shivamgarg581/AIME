@@ -3,6 +3,7 @@ import { requireAdmin, handleAuthError } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { fundingProgress, sumEstimatedUsd } from "@/lib/ads/revenue";
 import { AIME_TOKEN, aimeFundingAddress } from "@/lib/token-config";
+import { AIME_MINT_ADDRESS } from "@/lib/public-data";
 export const dynamic = "force-dynamic";
 
 /**
@@ -42,8 +43,8 @@ export async function GET() {
 
     return NextResponse.json({
       ok: true,
-      deployed: Boolean(process.env.NEXT_PUBLIC_AIME_MINT_ADDRESS),
-      mintAddress: process.env.NEXT_PUBLIC_AIME_MINT_ADDRESS || null,
+      deployed: Boolean(AIME_MINT_ADDRESS),
+      mintAddress: AIME_MINT_ADDRESS,
       network: "mainnet-beta",
       ownerAddress: aimeFundingAddress(),
       config: {
@@ -52,7 +53,7 @@ export async function GET() {
         extensionsEnabled: [...AIME_TOKEN.extensionsEnabled],
         extensionsDisabled: [...AIME_TOKEN.extensionsDisabled],
         proposedSupply: AIME_TOKEN.proposedSupply, decimals: AIME_TOKEN.decimals,
-        supplyApproved: Boolean(process.env.NEXT_PUBLIC_AIME_MINT_ADDRESS),
+        supplyApproved: Boolean(AIME_MINT_ADDRESS),
         metadataUri: AIME_TOKEN.metadataUri,
         image: AIME_TOKEN.image,
         externalUrl: AIME_TOKEN.externalUrl,
@@ -64,7 +65,7 @@ export async function GET() {
         ...AIME_TOKEN.costLamports,
         recommendedFunding: AIME_TOKEN.fundingTargetLamports,
       },
-      sponsorship: { connected: false, feePayerSeparated: true, campaignClosed: Boolean(process.env.NEXT_PUBLIC_AIME_MINT_ADDRESS) },
+      sponsorship: { connected: false, feePayerSeparated: false, campaignClosed: Boolean(AIME_MINT_ADDRESS) },
       funding,
       compatibility: [
         "Phantom — supported (name/logo from native metadata)",
@@ -74,10 +75,17 @@ export async function GET() {
         "Jupiter — supported",
         "Raydium CPMM/CLMM — supported; legacy AMM v4 — not supported",
       ],
+      // Approved planning allocation only. This is NOT an on-chain distribution or vesting lock.
+      allocationsApproved: {
+        "Community & airdrop": 50, "Ecosystem treasury": 20,
+        "Future liquidity": 10, "Development": 10,
+        "Founder": 5, "Partnerships": 5,
+      },
+      allocationStatus: "planning_only_no_transfers",
       allocationsUnapproved: {
-        "Community airdrop": 40, "Future earning rewards": 25,
-        "Ecosystem treasury": 15, "Development": 8, "Founder": 5,
-        "Partnerships": 4, "Future liquidity": 3,
+        "Community & airdrop": 50, "Ecosystem treasury": 20,
+        "Future liquidity": 10, "Development": 10,
+        "Founder": 5, "Partnerships": 5,
       },
     });
   } catch (e) { return handleAuthError(e); }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Connection, PublicKey } from "@solana/web3.js";
 import { AIME_TOKEN, MAINNET_GENESIS_HASH, aimeFundingAddress } from "@/lib/token-config";
+import { AIME_MINT_ADDRESS } from "@/lib/public-data";
 export const dynamic = "force-dynamic";
 
 /**
@@ -65,7 +66,8 @@ export async function GET() {
     funded:
       balanceLamports === null ? null : balanceLamports >= COST_LAMPORTS.total,
     // Campaign closes automatically once the full 0.005 SOL target is met.
-    campaignClosed:
-      balanceLamports === null ? null : balanceLamports >= TARGET_LAMPORTS,
+    campaignClosed: Boolean(AIME_MINT_ADDRESS) || (balanceLamports === null ? null : balanceLamports >= TARGET_LAMPORTS),
+    mintAddress: AIME_MINT_ADDRESS,
+    campaignPurpose: "historical_token_deployment",
   });
 }
