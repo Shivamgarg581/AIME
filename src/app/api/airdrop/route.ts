@@ -2,6 +2,11 @@ import { NextResponse } from "next/server";
 import { requireSession, handleAuthError } from "@/lib/auth";
 import { requireDb } from "@/lib/supabase-server";
 import { estimateAllocation } from "@/lib/estimate";
+import {
+  PROPOSED_TOKENOMICS, COMMUNITY_POOL_TOKENS,
+  estimateTokenAllocation, eligibilityCriteria,
+} from "@/lib/launch";
+import { AIME_MINT_ADDRESS } from "@/lib/public-data";
 export const dynamic = "force-dynamic";
 /** Real airdrop dashboard data: points, season, reserve, estimate, wallet, claim. */
 export async function GET() {
@@ -29,16 +34,39 @@ export async function GET() {
       communityReserveMinor: Number(reserve?.balance_minor ?? 0),
       currency: reserve?.currency ?? "USD",
     });
-    const eligible = (user?.points_balance ?? 0) > 0 && !!wallet?.ownership_verified && user?.status === "active";
+    const checker = eligibilityCriteria({
+      accountActive: user?.status === "active",
+      verifiedPoints: user?.points_balance ?? 0,
+      walletVerified: !!wallet?.ownership_verified,
+      walletLinked: !!wallet,
+    });
+    const eligible = checker.eligible;
+    const tokenEstimate = estimateTokenAllocation({
+      userVerifiedPoints: user?.points_balance ?? 0,
+      totalEligibleCommunityPoints: Number(totals ?? 0),
+    });
     return NextResponse.json({ ok: true,
       points: { verified: user?.points_balance ?? 0, pending: user?.pending_points ?? 0 },
       eligible,
       eligibility: { hasVerifiedPoints: (user?.points_balance ?? 0) > 0,
         walletVerified: !!wallet?.ownership_verified, accountActive: user?.status === "active" },
+      eligibilityChecker: checker,
+      tokenEstimate,
+      totalEligibleCommunityPoints: Number(totals ?? 0),
+      proposedTokenomics: {
+        approved: true,
+        label: "Approved allocation plan — no transfers authorized",
+        supply: 1_000_000_000,
+        communityPoolTokens: COMMUNITY_POOL_TOKENS,
+        allocations: PROPOSED_TOKENOMICS.map((a) => ({
+          ...a, tokens: (1_000_000_000 * a.pct) / 100,
+        })),
+      },
+      token: { mint: AIME_MINT_ADDRESS, network: "Solana Mainnet", standard: "Token-2022" },
       season: season ?? null, reserve, estimate,
       allocationBps: allocationSetting?.value ?? null,
       wallet: wallet ?? null,
       claim: allocation ?? null, // null = no snapshot/allocation yet, claim locked
-      disclaimer: "Estimate only, based on real settled revenue. No launch or snapshot date is confirmed. The AIME token exists on Mainnet, but user claims are not enabled and no market price is established." });
+      disclaimer: "Estimates only. Token allocation uses the approved allocation plan (50% community); monetary rewards come from real settled revenue. No snapshot or claim date is confirmed." });
   } catch (e) { return handleAuthError(e); }
 }

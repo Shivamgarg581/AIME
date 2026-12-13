@@ -313,6 +313,17 @@ export default function Play() {
         </div>
       </section>
 
+      <Link href="/app/play/tap" className="rounded-2xl bg-dark-surface-container border border-brand-gold p-gutter-lg flex items-center gap-gutter-md">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/designer/aime-coin.png" alt="Tap and Earn" className="w-16 h-16 rounded-full object-cover border-2 border-brand-gold" />
+        <div className="flex-1">
+          <span className="font-label text-label-sm text-brand-lime">NEW · TAP &amp; EARN</span>
+          <h2 className="font-headline text-headline-md">Tap the Coin</h2>
+          <p className="font-body text-body-md text-dark-on-surface-variant">10 taps = 1 point · energy + daily caps · server verified</p>
+        </div>
+        <span className="material-symbols-outlined text-brand-gold text-[28px]">ads_click</span>
+      </Link>
+
       <section className="flex items-center gap-gutter-sm overflow-x-auto pb-1">
         {CHIPS.map((c) => (
           <button key={c} type="button" aria-pressed={chip === c} onClick={() => setChip(c)}
