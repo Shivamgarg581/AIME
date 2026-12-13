@@ -53,6 +53,13 @@ describe("validateInitData", () => {
     }
   });
 
+  it("accepts modern Telegram initData containing a signed signature field", () => {
+    const params = new URLSearchParams(buildInitData(validFields({ signature: "example-ed25519-signature" })));
+    expect(validateInitData(params.toString(), BOT_TOKEN, { nowSeconds: NOW }).ok).toBe(true);
+    params.set("signature", "tampered");
+    expect(validateInitData(params.toString(), BOT_TOKEN, { nowSeconds: NOW }).ok).toBe(false);
+  });
+
   it("parses start_param (referral code)", () => {
     const initData = buildInitData(validFields({ start_param: "ref_ABC123" }));
     const result = validateInitData(initData, BOT_TOKEN, { nowSeconds: NOW });
