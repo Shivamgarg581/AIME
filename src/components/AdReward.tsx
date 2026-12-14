@@ -204,7 +204,10 @@ export async function launchMonetagRewarded(format: "interstitial" | "popup"): P
         monetagDiag("warn", "preload failed, showing anyway", { format, error: e instanceof Error ? e.message : String(e) });
         return undefined;
       });
-      result = await showAd({ type: "end", ymid, requestVar });
+      // Exact official rewarded-interstitial call (docs: show_XXX({ ymid, requestVar })).
+      // Do NOT pass type:"end" — that is not in the official example and may
+      // route the SDK away from backend reward confirmation.
+      result = await showAd({ ymid, requestVar });
     }
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
@@ -242,6 +245,10 @@ const INAPP_ROUTE_POLL_MS = 5_000;
 
 export function MonetagInAppInterstitial() {
   useEffect(() => {
+    // Temporarily DISABLED by default to isolate rewarded ads and eliminate
+    // possible SDK interference between inApp session and rewarded shows.
+    // Re-enable only explicitly: NEXT_PUBLIC_MONETAG_INAPP_ENABLED=true
+    if (process.env.NEXT_PUBLIC_MONETAG_INAPP_ENABLED !== "true") return;
     if (inAppStarted || !process.env.NEXT_PUBLIC_MONETAG_ZONE_ID) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -328,23 +335,38 @@ export default function AdReward() {
  *  balance automatically when the verified postback credits. */
 export function PendingAdRewardTracker() {
   useEffect(() => {
-    let ymid: string | null = null;
-    try { ymid = sessionStorage.getItem("aime:pending-ad-ymid"); } catch {}
-    if (!ymid) return;
+    let activeYmid: string | null = null;
+    let pollTimer: ReturnType<typeof setInterval> | undefined;
     let tries = 0;
-    const timer = setInterval(async () => {
+    const stopPolling = () => { if (pollTimer) clearInterval(pollTimer); pollTimer = undefined; activeYmid = null; tries = 0; };
+    const clearStored = (ymid: string) => { try { if (sessionStorage.getItem("aime:pending-ad-ymid") === ymid) sessionStorage.removeItem("aime:pending-ad-ymid"); } catch {} };
+    const checkOnce = async (ymid: string) => {
       tries++;
-      const r = await fetch(`/api/ads/status?ymid=${encodeURIComponent(ymid!)}`, { cache: "no-store" }).then((x) => x.json()).catch(() => null);
+      const r = await fetch(`/api/ads/status?ymid=${encodeURIComponent(ymid)}`, { cache: "no-store" }).then((x) => x.json()).catch(() => null);
+      if (activeYmid !== ymid) return;
       if (r?.reward?.status === "verified" && r.reward.amount > 0) {
-        clearInterval(timer);
-        try { sessionStorage.removeItem("aime:pending-ad-ymid"); } catch {}
+        clearStored(ymid); stopPolling();
         window.dispatchEvent(new CustomEvent("aime:checkin"));
-      } else if (r?.reward?.status === "no_credit" || tries >= 60) {
-        clearInterval(timer);
-        if (r?.reward?.status === "no_credit") { try { sessionStorage.removeItem("aime:pending-ad-ymid"); } catch {} }
-      }
-    }, 5000);
-    return () => clearInterval(timer);
+      } else if (r?.reward?.status === "no_credit") { clearStored(ymid); stopPolling(); }
+      else if (tries >= 60) stopPolling(); // keep stored ymid for next mount/session
+    };
+    const startFor = (ymid: string | null) => {
+      if (!ymid || ymid === activeYmid) return;
+      stopPolling(); activeYmid = ymid; tries = 0;
+      void checkOnce(ymid);
+      pollTimer = setInterval(() => { void checkOnce(ymid); }, 5000);
+    };
+    const scan = () => { try { startFor(sessionStorage.getItem("aime:pending-ad-ymid")); } catch {} };
+    // Mount scan + same-tab custom event (storage event does not fire in the
+    // tab that wrote) + cross-tab storage event + periodic rescan, so a
+    // pending reward created AFTER mount is never missed.
+    scan();
+    const onPending = () => scan();
+    const onStorage = (e: StorageEvent) => { if (e.key === "aime:pending-ad-ymid") scan(); };
+    window.addEventListener("aime:pending-ad", onPending);
+    window.addEventListener("storage", onStorage);
+    const rescan = setInterval(scan, 2000);
+    return () => { stopPolling(); clearInterval(rescan); window.removeEventListener("aime:pending-ad", onPending); window.removeEventListener("storage", onStorage); };
   }, []);
   return null;
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AD_PROVIDERS, AD_REWARD_POINTS, type AdProviderId } from "@/lib/ads/providers";
-import { parseMonetagPostback, verifyMonetagSecret } from "@/lib/ads/monetag";
+import { parseMonetagPostback, decideMonetagPostback } from "@/lib/ads/monetag";
 import { estimatedRevenueMinor, shouldRecordPendingRevenue } from "@/lib/ads/revenue";
 import { adPostbackSchema } from "@/lib/validation";
 import { requireDb } from "@/lib/supabase-server";
@@ -52,20 +52,17 @@ async function handleMonetagPostback(req: NextRequest) {
     zoneId: pb.zoneId, ymid: pb.ymid, resultCode,
   });
   if (!provider.configured) { await log("credential_required"); return jsonError(503, "credential_required", "Monetag is not configured yet."); }
-  if (!verifyMonetagSecret(pb.secret, env.monetagPostbackSecret)) {
+  const decision = decideMonetagPostback(pb, { expectedSecret: env.monetagPostbackSecret, expectedZoneId: env.monetagZoneId });
+  if (decision.action === "reject") {
     await log("bad_secret");
     return jsonError(401, "bad_secret", "Postback secret verification failed");
   }
-  if (env.monetagZoneId && pb.zoneId && pb.zoneId !== env.monetagZoneId) {
-    await log("zone_mismatch");
-    return NextResponse.json({ ok: true, ignored: "zone_mismatch" });
-  }
-  // Acknowledge non-creditable events (non_valued, malformed ymid) with 200
-  // so Monetag stops retrying; nothing is recorded, so a later valued event
-  // with the same ymid can still credit.
-  if (!pb.creditable || !pb.userId) {
-    await log(pb.rewardEventType === "non_valued" ? "non_valued" : `ignored:${pb.rewardEventType || "malformed"}`);
-    return NextResponse.json({ ok: true, ignored: pb.rewardEventType || "malformed" });
+  // Acknowledge non-creditable events (non_valued, malformed ymid, zone
+  // mismatch) with 200 so Monetag stops retrying; nothing is recorded, so a
+  // later valued event with the same ymid can still credit.
+  if (decision.action === "ignore") {
+    await log(decision.reason === "non_valued" || decision.reason === "zone_mismatch" ? decision.reason : `ignored:${decision.reason}`);
+    return NextResponse.json({ ok: true, ignored: decision.reason });
   }
 
   const db = requireDb();
