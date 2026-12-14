@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { backFallbackFor } from "@/lib/back-nav";
 import { useCallback, useEffect, useState } from "react";
 import TelegramInit from "./TelegramInit";
 import { MonetagInAppInterstitial } from "./AdReward";
@@ -22,6 +23,8 @@ const TABS = [
 
 export default function MiniAppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  const router = useRouter();
+  const backFallback = backFallbackFor(path);
   const [streak, setStreak] = useState(0);
   const [unread, setUnread] = useState(0);
 
@@ -78,7 +81,16 @@ export default function MiniAppShell({ children }: { children: React.ReactNode }
     </header>
     <TelegramInit />
     <MonetagInAppInterstitial />
-    <main className="flex-1 px-page-margin pt-gutter-lg pb-24 flex flex-col gap-gutter-lg">{children}</main>
+    <main className="flex-1 px-page-margin pt-gutter-lg pb-24 flex flex-col gap-gutter-lg">
+      {backFallback && (
+        <button type="button" aria-label={backFallback.label}
+          onClick={() => { if (window.history.length > 1) router.back(); else router.push(backFallback.href); }}
+          className="self-start inline-flex items-center justify-center w-9 h-9 rounded-full bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface">
+          <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+        </button>
+      )}
+      {children}
+    </main>
     {/* Shared Bottom Navigation (designer) */}
     <nav aria-label="Primary navigation" className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30 bg-dark-surface-container-lowest border-t border-dark-outline-variant px-gutter-sm py-gutter-sm"
       style={{ paddingBottom: "calc(var(--tg-safe-bottom) + 8px)" }}>
