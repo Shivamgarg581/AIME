@@ -16,6 +16,8 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   try {
     const s = requireSession(); const db = requireDb();
+    const { data: meRow } = await db.from("users").select("points_balance").eq("id", s.userId).maybeSingle();
+    const balance = Number(meRow?.points_balance ?? 0);
     const ymid = req.nextUrl.searchParams.get("ymid");
     if (ymid !== null) {
       const parts = ymid.split(".");
@@ -23,14 +25,14 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ ok: false }, { status: 400 });
       const { data: provider, error: pe } = await db.from("ad_providers").select("id").eq("slug", "monetag").maybeSingle();
       if (pe) throw pe;
-      if (!provider) return NextResponse.json({ ok: true, reward: null });
+      if (!provider) return NextResponse.json({ ok: true, reward: null, balance });
       const { data: event, error: ee } = await db.from("ad_events").select("points_awarded,ledger_entry_id,metadata").eq("provider_id", provider.id).eq("user_id", s.userId).eq("provider_event_id", ymid).maybeSingle();
       if (ee) throw ee;
-      if (!event) return NextResponse.json({ ok: true, reward: null });
-      if (!event.ledger_entry_id) return NextResponse.json({ ok: true, reward: { status: "no_credit", amount: 0 } });
+      if (!event) return NextResponse.json({ ok: true, reward: null, balance });
+      if (!event.ledger_entry_id) return NextResponse.json({ ok: true, reward: { status: "no_credit", amount: 0 }, balance });
       const { data: ledger, error: le } = await db.from("points_ledger").select("status,amount_points").eq("id", event.ledger_entry_id).eq("user_id", s.userId).maybeSingle();
       if (le) throw le;
-      return NextResponse.json({ ok: true, reward: ledger ? { status: ledger.status, amount: Number(ledger.amount_points) } : null });
+      return NextResponse.json({ ok: true, reward: ledger ? { status: ledger.status, amount: Number(ledger.amount_points) } : null, balance });
     }
     const startOfToday = new Date(); startOfToday.setUTCHours(0, 0, 0, 0);
 
@@ -75,7 +77,7 @@ export async function GET(req: NextRequest) {
       ? new Date(new Date(lastRewardAt).getTime() + cooldownSeconds * 1000).toISOString() : null;
 
     return NextResponse.json({
-      ok: true,
+      ok: true, balance,
       providers,
       anyAvailable: live.length > 0,
       rewardPoints: primary?.rewardPoints ?? AD_REWARD_POINTS,

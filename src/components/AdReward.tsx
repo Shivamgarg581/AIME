@@ -322,3 +322,29 @@ export default function AdReward() {
     {msg && <p className="mt-2 text-xs text-white/60">{msg}</p>}
   </Card>;
 }
+
+/** Background tracker: if the user closes the reward modal or navigates
+ *  away, keep checking the exact pending ymid and refresh the shell
+ *  balance automatically when the verified postback credits. */
+export function PendingAdRewardTracker() {
+  useEffect(() => {
+    let ymid: string | null = null;
+    try { ymid = sessionStorage.getItem("aime:pending-ad-ymid"); } catch {}
+    if (!ymid) return;
+    let tries = 0;
+    const timer = setInterval(async () => {
+      tries++;
+      const r = await fetch(`/api/ads/status?ymid=${encodeURIComponent(ymid!)}`, { cache: "no-store" }).then((x) => x.json()).catch(() => null);
+      if (r?.reward?.status === "verified" && r.reward.amount > 0) {
+        clearInterval(timer);
+        try { sessionStorage.removeItem("aime:pending-ad-ymid"); } catch {}
+        window.dispatchEvent(new CustomEvent("aime:checkin"));
+      } else if (r?.reward?.status === "no_credit" || tries >= 60) {
+        clearInterval(timer);
+        if (r?.reward?.status === "no_credit") { try { sessionStorage.removeItem("aime:pending-ad-ymid"); } catch {} }
+      }
+    }, 5000);
+    return () => clearInterval(timer);
+  }, []);
+  return null;
+}

@@ -40,6 +40,7 @@ export default function AdCenter() {
     setModal({ provider, phase: "loading", message: "Loading sponsored ad…" });
     try {
       const attempt = provider.id === "monetag" ? await launchMonetagRewarded(format) : null;
+      if (attempt) { try { sessionStorage.setItem("aime:pending-ad-ymid", attempt.ymid); } catch {} }
       if (!attempt) await launchRewardedAd(provider.id);
       setModal({ provider, phase: "waiting", message: "Ad finished. Waiting for provider verification…" });
       // Check verified ledger activity rather than another provider's total count.
@@ -59,6 +60,8 @@ export default function AdCenter() {
           if (freshReward) {
             if (pollRef.current) clearInterval(pollRef.current);
             setModal({ provider, phase: "done", credited: true, message: `Verified! +${fmt(freshReward.amount)} PTS credited` });
+            try { sessionStorage.removeItem("aime:pending-ad-ymid"); } catch {}
+            window.dispatchEvent(new CustomEvent("aime:checkin"));
             api.reload();
           } else if (attempt && r?.reward?.status === "no_credit") {
             if (pollRef.current) clearInterval(pollRef.current);
@@ -79,7 +82,8 @@ export default function AdCenter() {
   };
 
   const closeModal = () => {
-    if (pollRef.current) clearInterval(pollRef.current);
+    // Verification tracking continues in background (poll + pending-ymid
+    // tracker in the shell); closing the modal never cancels the reward check.
     setModal(null); api.reload();
   };
 

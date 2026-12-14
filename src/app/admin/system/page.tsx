@@ -6,6 +6,7 @@ import { Panel, StatusPill, ghostBtnCls } from "@/components/admin-ui";
  *  handle/uptime replaced with the real bot + integration booleans. */
 export default function AdminSystem() {
   const api = useApi<any>("/api/health");
+  const ads = useApi<any>("/api/admin/ads");
   if (api.loading) return <Loading />;
   const integrations = api.data?.integrations ?? {};
   const rows: [string, boolean | string][] = [
@@ -39,6 +40,15 @@ export default function AdminSystem() {
           <a className={ghostBtnCls} href="/api/health" target="_blank" rel="noreferrer">Open /api/health</a>
           <a className={ghostBtnCls} href="https://t.me/OfficialAimeBot" target="_blank" rel="noreferrer">Open Telegram Bot</a>
         </div>
+      </Panel>
+      <Panel title="Ad Reward Diagnostics">
+        {ads.error && <p className="font-body text-body-md text-dark-error">{ads.error}</p>}
+        {ads.data && <>
+          <p className="font-body text-body-md">Attempts {ads.data.totals.attempts} · Ad events {ads.data.totals.adEvents} · Credited {ads.data.totals.credited} ({ads.data.totals.pointsCredited} PTS) · Rejected/no-credit {ads.data.totals.rejected} · Client-pending/unconfirmed {ads.data.totals.pending}</p>
+          <ul className="font-label text-label-md">{Object.entries(ads.data.byResult).map(([k,v]:any)=><li key={k}>{k}: {v}</li>)}</ul>
+          <ul className="font-label text-label-sm text-dark-on-surface-variant">{(ads.data.recentAttempts??[]).slice(0,10).map((a:any,i:number)=><li key={i}>{a.created_at} · {a.result_code} · {a.event_type??"-"}/{a.reward_event_type??"-"} · zone {a.zone_id??"-"}</li>)}</ul>
+        </>}
+        <button className={ghostBtnCls} onClick={() => ads.reload()}>Refresh Diagnostics</button>
       </Panel>
     </div>
   );
