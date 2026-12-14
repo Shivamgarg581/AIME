@@ -27,7 +27,7 @@ export async function GET() {
           .gte("created_at", startOfToday.toISOString()).order("created_at", { ascending: false }),
         db.from("points_ledger").select("id,reason,amount_points,status,created_at")
           .eq("user_id", s.userId).eq("source_type", "ad")
-          .order("created_at", { ascending: false }).limit(10),
+          .order("created_at", { ascending: false }).limit(50),
       ]);
 
     for (const error of [providerError, placementError, eventError, ledgerError]) if (error) throw error;
