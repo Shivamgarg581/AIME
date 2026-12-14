@@ -1,134 +1,95 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AD_PROVIDERS, AD_REWARD_POINTS, type AdProviderId } from "@/lib/ads/providers";
-import { parseMonetagPostback, decideMonetagPostback } from "@/lib/ads/monetag";
-import { estimatedRevenueMinor, shouldRecordPendingRevenue } from "@/lib/ads/revenue";
+import { parseAdsgramCallback, decideAdsgramCallback } from "@/lib/ads/adsgram";
 import { adPostbackSchema } from "@/lib/validation";
 import { requireDb } from "@/lib/supabase-server";
 import { jsonError, handleError } from "@/lib/auth";
 import { env } from "@/lib/env";
 
 /**
- * Server-to-server rewarded-ad postback. Credits ONLY after verification;
- * the record_ad_event RPC enforces unique provider event id, placement
- * cooldown and daily cap, and credits from the placement's configured
- * points (never a client-claimed amount). No simulated rewards.
- *
- * Monetag (official scheme, docs.monetag.com/docs/postbacks): GET request
- * with macro values in the query string, authenticated by the secret token
- * embedded in the dashboard postback URL (Monetag does not HMAC-sign).
- * Only `reward_event_type=valued` events credit; impression/click/retries
- * share one ymid, used as provider_event_id so crediting is idempotent.
- * Other providers keep the HMAC-signed JSON POST scheme.
+ * AdsGram Reward URL callback (official: GET, [userId] replaced with
+ * Telegram ID). No event id/signature is provided by AdsGram, so credit
+ * requires our secret in the dashboard URL AND an atomically consumed
+ * pending ad intent (created by the authenticated client before the ad).
+ * Replay/duplicate callbacks find no pending intent and credit nothing.
+ * record_ad_event enforces cooldown, daily cap and idempotency.
  */
-/**
- * Best-effort diagnostic log (migration 0014): one row per postback
- * attempt so "no reward" is distinguishable — no rows means the provider
- * never called us; bad_secret/non_valued/credited pinpoint the stage.
- * Never stores the secret or full ymid. Logging failure must never break
- * the postback response (Monetag retries on non-200).
- */
-async function logPostbackAttempt(fields: {
-  provider: string; eventType?: string; rewardEventType?: string;
-  zoneId?: string; ymid?: string; resultCode: string;
-}) {
+async function logAttempt(resultCode: string, telegramId?: string) {
   try {
     const db = requireDb();
     await db.from("postback_attempts").insert({
-      provider: fields.provider,
-      event_type: fields.eventType || null,
-      reward_event_type: fields.rewardEventType || null,
-      zone_id: fields.zoneId || null,
-      ymid_prefix: fields.ymid ? fields.ymid.slice(0, 13) : null,
-      result_code: fields.resultCode,
+      provider: "adsgram", event_type: "reward", reward_event_type: null,
+      zone_id: env.adsgramRewardBlockId || null,
+      ymid_prefix: telegramId ? telegramId.slice(0, 6) : null,
+      result_code: resultCode,
     });
   } catch { /* diagnostics only */ }
 }
 
-async function handleMonetagPostback(req: NextRequest) {
-  const provider = AD_PROVIDERS.monetag;
-  const pb = parseMonetagPostback(req.nextUrl.searchParams);
-  const log = (resultCode: string) => logPostbackAttempt({
-    provider: "monetag", eventType: pb.eventType, rewardEventType: pb.rewardEventType,
-    zoneId: pb.zoneId, ymid: pb.ymid, resultCode,
-  });
-  if (!provider.configured) { await log("credential_required"); return jsonError(503, "credential_required", "Monetag is not configured yet."); }
-  const decision = decideMonetagPostback(pb, { expectedSecret: env.monetagPostbackSecret, expectedZoneId: env.monetagZoneId });
+async function handleAdsgramCallback(req: NextRequest) {
+  const cb = parseAdsgramCallback(req.nextUrl.searchParams);
+  const decision = decideAdsgramCallback(cb, { expectedSecret: env.adsgramPostbackSecret });
   if (decision.action === "reject") {
-    await log("bad_secret");
-    return jsonError(401, "bad_secret", "Postback secret verification failed");
+    await logAttempt(decision.reason, cb.userid);
+    return jsonError(decision.reason === "not_configured" ? 503 : 401, decision.reason,
+      decision.reason === "not_configured" ? "AdsGram callback is not configured yet." : "Callback secret verification failed");
   }
-  // Acknowledge non-creditable events (non_valued, malformed ymid, zone
-  // mismatch) with 200 so Monetag stops retrying; nothing is recorded, so a
-  // later valued event with the same ymid can still credit.
   if (decision.action === "ignore") {
-    await log(decision.reason === "non_valued" || decision.reason === "zone_mismatch" ? decision.reason : `ignored:${decision.reason}`);
+    await logAttempt(decision.reason, cb.userid);
     return NextResponse.json({ ok: true, ignored: decision.reason });
   }
-
   const db = requireDb();
-  const { data: user, error: userError } = await db.from("users").select("id,telegram_id").eq("id", pb.userId).maybeSingle();
-  if (userError) { await log("user_lookup_error"); throw userError; }
-  if (!user) { await log("unknown_user"); return NextResponse.json({ ok: true, ignored: "unknown_user" }); }
-  // When Monetag supplies the Telegram id, it must match the credited user.
-  if (pb.telegramId && String(user.telegram_id) !== pb.telegramId) {
-    await log("telegram_mismatch");
-    return NextResponse.json({ ok: true, ignored: "telegram_mismatch" });
-  }
+  const { data: user, error: userError } = await db.from("users").select("id")
+    .eq("telegram_id", Number(decision.telegramId)).maybeSingle();
+  if (userError) { await logAttempt("user_lookup_error", cb.userid); throw userError; }
+  if (!user) { await logAttempt("unknown_user", cb.userid); return NextResponse.json({ ok: true, ignored: "unknown_user" }); }
 
-  const { data: providerRow, error: providerError } = await db.from("ad_providers").select("id").eq("slug", "monetag").eq("is_active", true).maybeSingle();
-  if (providerError) { await log("provider_lookup_error"); throw providerError; }
-  if (!providerRow) { await log("provider_not_active"); return jsonError(503, "provider_not_active", "Provider row not active in database (admin must enable it)"); }
-  const { data: placement, error: placementError } = await db.from("ad_placements").select("id").eq("provider_id", providerRow.id).eq("format", "rewarded").eq("is_active", true).limit(1).maybeSingle();
-  if (placementError) { await log("placement_lookup_error"); throw placementError; }
-  if (!placement) { await log("placement_not_active"); return jsonError(503, "placement_not_active", "Rewarded placement is not active"); }
+  const { data: providerRow } = await db.from("ad_providers").select("id,is_active").eq("slug", "adsgram").maybeSingle();
+  if (!providerRow?.is_active) { await logAttempt("provider_not_active", cb.userid); return jsonError(503, "provider_not_active", "AdsGram is not active"); }
+  const { data: placement } = await db.from("ad_placements").select("id")
+    .eq("provider_id", providerRow.id).eq("format", "rewarded").eq("is_active", true).limit(1).maybeSingle();
+  if (!placement) { await logAttempt("placement_not_active", cb.userid); return jsonError(503, "placement_not_active", "Rewarded placement is not active"); }
+
+  // Oldest pending, unexpired intent; consume atomically (status guard
+  // makes concurrent/replayed callbacks lose the race and credit 0).
+  const { data: intent } = await db.from("ad_intents").select("id,placement_key,format")
+    .eq("user_id", user.id).eq("status", "pending").gt("expires_at", new Date().toISOString())
+    .order("created_at", { ascending: true }).limit(1).maybeSingle();
+  if (!intent) { await logAttempt("no_pending_intent", cb.userid); return NextResponse.json({ ok: true, ignored: "no_pending_intent" }); }
+  const { data: consumed, error: consumeError } = await db.from("ad_intents")
+    .update({ status: "consumed", consumed_at: new Date().toISOString() })
+    .eq("id", intent.id).eq("status", "pending").select("id").maybeSingle();
+  if (consumeError) { await logAttempt("consume_error", cb.userid); throw consumeError; }
+  if (!consumed) { await logAttempt("duplicate_callback", cb.userid); return NextResponse.json({ ok: true, ignored: "duplicate_callback" }); }
+
   const { data, error } = await db.rpc("record_ad_event", {
-    p_provider_id: providerRow.id, p_placement_id: placement?.id ?? null, p_user_id: pb.userId,
-    p_provider_event_id: pb.ymid, p_event_type: "rewarded",
-    p_metadata: {
-      monetagEventType: pb.eventType, rewardEventType: pb.rewardEventType,
-      zoneId: pb.zoneId, subZoneId: pb.subZoneId, requestVar: pb.requestVar,
-      telegramId: pb.telegramId || null, estimatedPriceUsd: pb.estimatedPriceUsd,
-    },
+    p_provider_id: providerRow.id, p_placement_id: placement.id, p_user_id: user.id,
+    p_provider_event_id: `adsgram:${intent.id}`, p_event_type: "rewarded",
+    p_metadata: { source: "adsgram", placementKey: intent.placement_key, format: intent.format, telegramId: decision.telegramId },
   });
-  if (error) { await log(`rpc_error:${error.code ?? "unknown"}`); throw error; }
+  if (error) { await logAttempt(`rpc_error:${error.code ?? "unknown"}`, cb.userid); throw error; }
   const event = data as { points_awarded?: number; metadata?: Record<string, unknown>; ledger_entry_id?: string | null } | null;
-  const pointsAwarded = Number(event?.points_awarded ?? 0);
+  const points = Number(event?.points_awarded ?? 0);
   const flags = event?.metadata ?? {};
-  const resultCode = pointsAwarded > 0 && event?.ledger_entry_id
-    ? "credited"
+  await logAttempt(points > 0 && event?.ledger_entry_id ? "credited"
     : flags.cooldown_applied ? "no_credit:cooldown"
-    : flags.daily_cap_applied ? "no_credit:daily_cap"
-    : flags.placement_inactive ? "no_credit:placement_inactive"
-    : "no_credit:zero_points";
-  await log(resultCode);
-  // Revenue tracking: exact estimate already stored in ad_events metadata.
-  // Estimates >= 1 cent also get an idempotent pending revenue_transactions
-  // row (unique provider_reference); sub-cent estimates aggregate from
-  // ad_events. Pending != settled: never counts toward reserves. A failure
-  // here must not fail the postback (points already credited idempotently).
-  let revenueRecorded = false;
-  if (shouldRecordPendingRevenue(pb.estimatedPriceUsd)) {
-    const { error: revError } = await db.from("revenue_transactions").insert({
-      provider_id: providerRow.id,
-      provider_reference: `monetag:${pb.ymid}`,
-      amount_minor: estimatedRevenueMinor(pb.estimatedPriceUsd),
-      currency: "USD",
-      status: "pending",
-      metadata: {
-        source: "monetag", estimatedPriceUsd: pb.estimatedPriceUsd,
-        zoneId: pb.zoneId, requestVar: pb.requestVar, estimated: true,
-      },
-    });
-    revenueRecorded = !revError; // unique conflict = already recorded (retry)
-  }
-  return NextResponse.json({ ok: true, result: data, revenueRecorded });
+    : flags.daily_cap_applied ? "no_credit:daily_cap" : "no_credit:zero_points", cb.userid);
+  return NextResponse.json({ ok: true, credited: points > 0, pointsAwarded: points });
 }
 
+export async function GET(req: NextRequest, { params }: { params: { provider: string } }) {
+  try {
+    if (params.provider === "adsgram") return await handleAdsgramCallback(req);
+    if (!env.devMockAds) return jsonError(404, "not_found", "Not available");
+    return NextResponse.json({ ok: true, devMock: true, provider: params.provider, note: "Development only. Does not credit points." });
+  } catch (e) { return handleError(e); }
+}
+
+/** Generic HMAC-signed providers (direct sponsor / offerwall). */
 export async function POST(req: NextRequest, { params }: { params: { provider: string } }) {
   try {
-    if (params.provider === "monetag") return await handleMonetagPostback(req);
     const provider = AD_PROVIDERS[params.provider as AdProviderId];
-    if (!provider) return jsonError(404, "unknown_provider", "Unknown ad provider");
+    if (!provider || provider.id === "adsgram") return jsonError(404, "unknown_provider", "Unknown ad provider");
     if (!provider.configured) return jsonError(503, "credential_required", `${provider.name} is not configured yet.`);
     const body = adPostbackSchema.parse(await req.json());
     if (body.status !== "completed") return NextResponse.json({ ok: true, ignored: body.status });
@@ -148,14 +109,4 @@ export async function POST(req: NextRequest, { params }: { params: { provider: s
     if (error) throw error;
     return NextResponse.json({ ok: true, result: data });
   } catch (e) { return handleError(e); }
-}
-
-export async function GET(req: NextRequest, { params }: { params: { provider: string } }) {
-  // Monetag sends its postbacks as GET (see handleMonetagPostback).
-  if (params.provider === "monetag") {
-    try { return await handleMonetagPostback(req); } catch (e) { return handleError(e); }
-  }
-  /** Dev-only mock status, hard-gated off in production. Never credits points. */
-  if (!env.devMockAds) return jsonError(404, "not_found", "Not available");
-  return NextResponse.json({ ok: true, devMock: true, provider: params.provider, note: "Development only. Disabled in production. Does not credit points." });
 }

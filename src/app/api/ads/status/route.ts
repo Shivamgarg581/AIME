@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireSession, handleAuthError } from "@/lib/auth";
 import { requireDb } from "@/lib/supabase-server";
 import { AD_PROVIDERS, AD_REWARD_POINTS, AD_COOLDOWN_SECONDS, AD_DAILY_CAP, type AdProviderId } from "@/lib/ads/providers";
+import { DAILY_AD_OPPORTUNITIES, DAILY_AD_TARGET, missionProgress, validBlockId } from "@/lib/ads/adsgram";
+import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
@@ -18,20 +20,19 @@ export async function GET(req: NextRequest) {
     const s = requireSession(); const db = requireDb();
     const { data: meRow } = await db.from("users").select("points_balance").eq("id", s.userId).maybeSingle();
     const balance = Number(meRow?.points_balance ?? 0);
-    const ymid = req.nextUrl.searchParams.get("ymid");
-    if (ymid !== null) {
-      const parts = ymid.split(".");
-      if (parts.length !== 2 || parts[0] !== s.userId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(parts[1]))
+    const intentId = req.nextUrl.searchParams.get("intent");
+    if (intentId !== null) {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(intentId))
         return NextResponse.json({ ok: false }, { status: 400 });
-      const { data: provider, error: pe } = await db.from("ad_providers").select("id").eq("slug", "monetag").maybeSingle();
-      if (pe) throw pe;
+      const { data: provider } = await db.from("ad_providers").select("id").eq("slug", "adsgram").maybeSingle();
       if (!provider) return NextResponse.json({ ok: true, reward: null, balance });
-      const { data: event, error: ee } = await db.from("ad_events").select("points_awarded,ledger_entry_id,metadata").eq("provider_id", provider.id).eq("user_id", s.userId).eq("provider_event_id", ymid).maybeSingle();
-      if (ee) throw ee;
+      const { data: event } = await db.from("ad_events").select("points_awarded,ledger_entry_id")
+        .eq("provider_id", provider.id).eq("user_id", s.userId)
+        .eq("provider_event_id", `adsgram:${intentId}`).maybeSingle();
       if (!event) return NextResponse.json({ ok: true, reward: null, balance });
       if (!event.ledger_entry_id) return NextResponse.json({ ok: true, reward: { status: "no_credit", amount: 0 }, balance });
-      const { data: ledger, error: le } = await db.from("points_ledger").select("status,amount_points").eq("id", event.ledger_entry_id).eq("user_id", s.userId).maybeSingle();
-      if (le) throw le;
+      const { data: ledger } = await db.from("points_ledger").select("status,amount_points")
+        .eq("id", event.ledger_entry_id).eq("user_id", s.userId).maybeSingle();
       return NextResponse.json({ ok: true, reward: ledger ? { status: ledger.status, amount: Number(ledger.amount_points) } : null, balance });
     }
     const startOfToday = new Date(); startOfToday.setUTCHours(0, 0, 0, 0);
@@ -88,9 +89,17 @@ export async function GET(req: NextRequest) {
         id: r.id, title: r.reason, amount: Number(r.amount_points),
         status: r.status, createdAt: r.created_at,
       })),
+      formats: {
+        reward: validBlockId("reward", env.adsgramRewardBlockId),
+        interstitial: validBlockId("interstitial", env.adsgramInterstitialBlockId),
+        task: validBlockId("task", env.adsgramTaskBlockId),
+      },
+      dailyTarget: DAILY_AD_TARGET,
+      opportunities: DAILY_AD_OPPORTUNITIES,
+      mission: missionProgress(todayCount),
       note: live.length
         ? "Points credit only after the ad provider verifies completion on our server (cooldown + daily cap apply)."
-        : "No ad provider is connected yet, so no ad rewards are simulated. Once Monetag/AdsGram is configured and activated, verified completions will credit points here.",
+        : "AdsGram ads are not available yet (block moderation/configuration pending), so no ad rewards are simulated. Verified completions will credit points here once live.",
     });
   } catch (e) { return handleAuthError(e); }
 }

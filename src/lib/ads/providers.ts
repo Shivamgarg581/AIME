@@ -1,17 +1,15 @@
 import crypto from "node:crypto";
 import { env } from "../env";
-import { verifyMonetagSecret } from "./monetag";
+import { validBlockId } from "./adsgram";
 
 /**
- * Modular ad-provider abstraction. A provider is only "live" when its
- * credentials are configured. Rewards are credited ONLY from verified
- * server postbacks (or the explicitly gated dev mock). No artificial
- * impressions/clicks; only provider-permitted incentivized placements.
+ * Ad providers. AdsGram is the primary (only active) network.
+ * Rewards credit ONLY from verified server callbacks matched to a
+ * pending ad intent (see src/lib/ads/adsgram.ts). No simulated rewards.
  */
-export type AdProviderId = "monetag" | "adsgram" | "direct_sponsor" | "offerwall";
+export type AdProviderId = "adsgram" | "direct_sponsor" | "offerwall";
 export interface AdProvider {
   id: AdProviderId; name: string; configured: boolean;
-  /** Verify a postback signature. Providers differ; default scheme: hex HMAC-SHA256 of `${eventId}.${userId}.${rewardPoints}` with the provider secret, sent as `signature`. Replace per provider docs when onboarding. */
   verifyPostback(p: { eventId: string; userId: string; rewardPoints: number; signature: string }): boolean;
 }
 function hmacVerifier(secret: string) {
@@ -22,12 +20,13 @@ function hmacVerifier(secret: string) {
   };
 }
 export const AD_PROVIDERS: Record<AdProviderId, AdProvider> = {
-  // Monetag does not HMAC-sign postbacks: authentication is the secret token
-  // embedded in the dashboard postback URL (see src/lib/ads/monetag.ts).
-  // `signature` here carries that secret for interface compatibility; the
-  // route's Monetag handler verifies it via verifyMonetagSecret directly.
-  monetag: { id: "monetag", name: "Monetag", configured: Boolean(env.monetagZoneId && env.monetagPostbackSecret), verifyPostback: ({ signature }) => verifyMonetagSecret(signature, env.monetagPostbackSecret) },
-  adsgram: { id: "adsgram", name: "AdsGram", configured: Boolean(env.adsgramBlockId && env.adsgramPostbackSecret), verifyPostback: hmacVerifier(env.adsgramPostbackSecret) },
+  // AdsGram Reward URL is a GET with userid + our secret (no HMAC);
+  // verification lives in decideAdsgramCallback + pending-intent match.
+  adsgram: {
+    id: "adsgram", name: "AdsGram",
+    configured: Boolean(validBlockId("reward", env.adsgramRewardBlockId) && env.adsgramPostbackSecret),
+    verifyPostback: () => false,
+  },
   direct_sponsor: { id: "direct_sponsor", name: "Direct sponsor", configured: Boolean(env.directSponsorPostbackSecret), verifyPostback: hmacVerifier(env.directSponsorPostbackSecret) },
   offerwall: { id: "offerwall", name: "Offerwall", configured: Boolean(env.offerwallPostbackSecret), verifyPostback: hmacVerifier(env.offerwallPostbackSecret) },
 };

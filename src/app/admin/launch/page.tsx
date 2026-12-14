@@ -72,8 +72,8 @@ export default function AdminLaunch() {
           ))}
         </div>
         <p className="font-body text-body-md text-dark-on-surface-variant">
-          Monetag first payout target $5.00 — progress{" "}
-          {(d.funding?.monetagProgressPct ?? 0).toFixed(1)}% from settled revenue.
+          Ad first payout target $5.00 — progress{" "}
+          {(d.funding?.adProgressPct ?? 0).toFixed(1)}% from settled revenue.
           Rewards are funded only from real settled revenue.
         </p>
       </Panel>

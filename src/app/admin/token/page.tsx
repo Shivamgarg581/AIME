@@ -186,7 +186,7 @@ export default function AdminToken() {
           <StatusPill status={d.mintAddress ? "active" : "pending"} /> {d.mintAddress ? "Deployment sponsorship campaign closed — token created." : "No active free mainnet sponsorship program found, and no sponsor is connected."}
         </p>
         <p className="font-body text-body-md text-dark-on-surface-variant">
-          Real options: a community sponsor of {sol(c.recommendedFunding)} SOL (about ₹27), Superteam Earn bounty earnings, or AIME Monetag ad revenue (first $5 payout). Personal investment stays ₹0.
+          Real options: a community sponsor of {sol(c.recommendedFunding)} SOL (about ₹27), Superteam Earn bounty earnings, or AIME AdsGram ad revenue. Personal investment stays ₹0.
           Fee-payer separation is built in: a sponsor can pay rent/fees while your wallet keeps mint, freeze and metadata
           authority — paying fees gives a sponsor zero ownership. Details in docs/TOKEN.md in the repo.
         </p>
@@ -296,7 +296,7 @@ export default function AdminToken() {
           <div className="font-body text-body-md flex flex-col gap-gutter-xs">
             <span>Estimated pending ad revenue: ${d.funding.estimatedPendingUsd.toFixed(4)} USD (not settled)</span>
             <span>Settled revenue: ${d.funding.settledUsd.toFixed(2)} USD</span>
-            <span>Monetag minimum payout: ${d.funding.monetagPayoutThresholdUsd} — progress {d.funding.payoutProgressPercent.toFixed(1)}%</span>
+            <span>Ad payout threshold: ${d.funding.payoutThresholdUsd} — progress {d.funding.payoutProgressPercent.toFixed(1)}%</span>
             <span className="text-dark-on-surface-variant">
               Historical deployment target {d.funding.targetSol} SOL — not the trading-liquidity budget. USD-to-SOL conversion is manual (exchange rate + KYC);
               estimated revenue is based on real settled revenue and never counts as settled until payout is recorded.

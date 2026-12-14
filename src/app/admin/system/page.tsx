@@ -13,8 +13,7 @@ export default function AdminSystem() {
     ["@OfficialAimeBot Webhook", Boolean(integrations.telegramBot)],
     ["Supabase Database", Boolean(integrations.supabase)],
     ["Session Signing", Boolean(integrations.session)],
-    ["Monetag Postbacks", Boolean(integrations.monetag)],
-    ["Adsgram Postbacks", Boolean(integrations.adsgram)],
+        ["Adsgram Postbacks", Boolean(integrations.adsgram)],
     ["Solana RPC Cluster", String(integrations.solanaCluster ?? "unknown")],
   ];
   return (
@@ -41,12 +40,16 @@ export default function AdminSystem() {
           <a className={ghostBtnCls} href="https://t.me/OfficialAimeBot" target="_blank" rel="noreferrer">Open Telegram Bot</a>
         </div>
       </Panel>
-      <Panel title="Ad Reward Diagnostics">
+      <Panel title="AdsGram Ad Diagnostics">
         {ads.error && <p className="font-body text-body-md text-dark-error">{ads.error}</p>}
         {ads.data && <>
-          <p className="font-body text-body-md">Attempts {ads.data.totals.attempts} · Ad events {ads.data.totals.adEvents} · Credited {ads.data.totals.credited} ({ads.data.totals.pointsCredited} PTS) · Rejected/no-credit {ads.data.totals.rejected} · Client-pending/unconfirmed {ads.data.totals.pending}</p>
+          <p className="font-body text-body-md">Platform {ads.data.config.platformId} · Reward block {ads.data.config.rewardBlockId} · Interstitial {ads.data.config.interstitialBlockId} · Task {ads.data.config.taskBlockId} · Secret {ads.data.config.secretConfigured ? "configured" : "MISSING"} · Provider {ads.data.config.providerActive ? "active" : "STOPPED"}</p>
+          <p className="font-body text-body-md">Attempts {ads.data.totals.attempts} · Credited {ads.data.totals.credited} ({ads.data.totals.pointsCredited} PTS) · Rejected {ads.data.totals.rejected} · Pending intents today {ads.data.totals.pendingIntentsToday} · Viewers today {ads.data.totals.uniqueViewersToday} · Avg ads/viewer {Number(ads.data.totals.avgAdsPerViewerToday).toFixed(1)} / target {ads.data.config.dailyTarget}</p>
+          <div className="flex flex-wrap gap-gutter-sm">
+            <button className={ghostBtnCls} onClick={async () => { await fetch("/api/admin/ads", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ emergencyStop: ads.data.config.providerActive }) }); ads.reload(); }}>{ads.data.config.providerActive ? "Emergency Stop Ads" : "Resume Ads"}</button>
+          </div>
           <ul className="font-label text-label-md">{Object.entries(ads.data.byResult).map(([k,v]:any)=><li key={k}>{k}: {v}</li>)}</ul>
-          <ul className="font-label text-label-sm text-dark-on-surface-variant">{(ads.data.recentAttempts??[]).slice(0,10).map((a:any,i:number)=><li key={i}>{a.created_at} · {a.result_code} · {a.event_type??"-"}/{a.reward_event_type??"-"} · zone {a.zone_id??"-"}</li>)}</ul>
+          <ul className="font-label text-label-sm text-dark-on-surface-variant">{(ads.data.recentAttempts??[]).slice(0,10).map((a:any,i:number)=><li key={i}>{a.created_at} · {a.result_code} · {a.event_type??"-"}/{a.reward_event_type??"-"}</li>)}</ul>
         </>}
         <button className={ghostBtnCls} onClick={() => ads.reload()}>Refresh Diagnostics</button>
       </Panel>

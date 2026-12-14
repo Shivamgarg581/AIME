@@ -109,8 +109,8 @@ export async function GET() {
       users: { total: users, active: activeUsers, new7d: newUsers7d, active24h, qualifiedWallets },
       revenue: { settledMinor, pendingMinor, reserveMinor, currency: "USD" },
       funding: {
-        monetagPayoutTargetMinor: 500,
-        monetagProgressPct: Math.min(100, (settledMinor / 500) * 100),
+        adPayoutTargetMinor: 500,
+        adProgressPct: Math.min(100, (settledMinor / 500) * 100),
         liquidityPoolCreationSol: 0.19,
         note: "Liquidity needs ~0.19 SOL pool creation plus a meaningful deposit; funded only from revenue/sponsorship with owner approval. Personal investment stays ₹0.",
       },

@@ -1,7 +1,7 @@
 /**
- * Monetag revenue tracking helpers.
+ * Ad revenue tracking helpers.
  *
- * Every valued Monetag postback carries `estimated_price` (USD). The exact
+ * Historical valued postbacks carried `estimated_price` (USD). The exact
  * estimate is always stored in ad_events.metadata.estimatedPriceUsd.
  * revenue_transactions.amount_minor is integer USD cents with a >0 check,
  * so only estimates of at least 1 cent also get a pending
@@ -34,12 +34,12 @@ export function sumEstimatedUsd(
 }
 
 export interface FundingProgress {
-  /** Exact sum of Monetag estimated_price (USD), not yet settled. */
+  /** Exact sum of estimated ad revenue (USD), not yet settled. */
   estimatedPendingUsd: number;
   /** Settled revenue_transactions total (USD cents -> USD). */
   settledUsd: number;
-  /** Monetag minimum payout threshold (USD). */
-  monetagPayoutThresholdUsd: number;
+  /** Ad payout threshold (USD). */
+  payoutThresholdUsd: number;
   /** Deployment funding target in SOL (manual FX conversion required). */
   targetSol: number;
   /** Estimated pending as % of the $5 payout threshold (capped display). */
@@ -55,7 +55,7 @@ export function fundingProgress(args: {
   return {
     estimatedPendingUsd: args.estimatedPendingUsd,
     settledUsd: args.settledUsd,
-    monetagPayoutThresholdUsd: threshold,
+    payoutThresholdUsd: threshold,
     targetSol: args.targetSol ?? 0.005,
     payoutProgressPercent:
       threshold > 0

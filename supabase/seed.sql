@@ -174,8 +174,7 @@ on conflict (slug) do nothing;
 -- provider only after real credentials are configured in env; until then
 -- postbacks are rejected and no ad reward can be credited.
 insert into public.ad_providers (slug, name, is_active) values
-  ('monetag', 'Monetag', false),
-  ('adsgram', 'AdsGram', false),
+  ('adsgram', 'AdsGram', true),
   ('direct_sponsor', 'Direct sponsor', false),
   ('offerwall', 'Offerwall', false)
 on conflict (slug) do nothing;
