@@ -96,3 +96,25 @@ export function parseMonetagPostback(params: URLSearchParams): MonetagPostback {
       && !/in_?app/i.test(params.get("request_var") ?? ""),
   };
 }
+
+export type MonetagPostbackDecision =
+  | { action: "reject"; reason: "bad_secret"; points: 0 }
+  | { action: "ignore"; reason: string; points: 0 }
+  | { action: "credit"; reason: "valued"; points: 15 };
+
+/**
+ * Single decision point for the reward pipeline, used by the postback route
+ * and integration tests: bad secret rejects, zone mismatch / non-valued /
+ * malformed / in-app ignore with 0, genuine valued credits exactly 15 PTS
+ * (placement points are enforced again by record_ad_event in DB).
+ * Duplicate ymids are deduped by the RPC unique provider_event_id.
+ */
+export function decideMonetagPostback(
+  pb: MonetagPostback,
+  opts: { expectedSecret: string; expectedZoneId?: string },
+): MonetagPostbackDecision {
+  if (!verifyMonetagSecret(pb.secret, opts.expectedSecret)) return { action: "reject", reason: "bad_secret", points: 0 };
+  if (opts.expectedZoneId && pb.zoneId && pb.zoneId !== opts.expectedZoneId) return { action: "ignore", reason: "zone_mismatch", points: 0 };
+  if (!pb.creditable || !pb.userId) return { action: "ignore", reason: pb.rewardEventType === "non_valued" ? "non_valued" : (pb.rewardEventType || "malformed"), points: 0 };
+  return { action: "credit", reason: "valued", points: 15 };
+}

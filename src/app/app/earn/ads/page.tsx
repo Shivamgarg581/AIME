@@ -40,7 +40,7 @@ export default function AdCenter() {
     setModal({ provider, phase: "loading", message: "Loading sponsored ad…" });
     try {
       const attempt = provider.id === "monetag" ? await launchMonetagRewarded(format) : null;
-      if (attempt) { try { sessionStorage.setItem("aime:pending-ad-ymid", attempt.ymid); } catch {} }
+      if (attempt) { try { sessionStorage.setItem("aime:pending-ad-ymid", attempt.ymid); window.dispatchEvent(new CustomEvent("aime:pending-ad")); } catch {} }
       if (!attempt) await launchRewardedAd(provider.id);
       setModal({ provider, phase: "waiting", message: "Ad finished. Waiting for provider verification…" });
       // Check verified ledger activity rather than another provider's total count.
