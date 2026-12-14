@@ -41,9 +41,11 @@ export function parseMonetagYmid(ymid: string): { userId: string; eventId: strin
 
 /** Constant-time check of the secret token from the postback URL. */
 export function verifyMonetagSecret(provided: string | null | undefined, expected: string): boolean {
-  if (!provided || !expected) return false;
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expected);
+  const p = (provided ?? "").trim();
+  const e = (expected ?? "").trim();
+  if (!p || !e) return false;
+  const a = Buffer.from(p);
+  const b = Buffer.from(e);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
@@ -88,7 +90,9 @@ export function parseMonetagPostback(params: URLSearchParams): MonetagPostback {
     // In-App Interstitial is non-rewarded (revenue only): its postbacks
     // (request_var carries the inApp marker, no ymid sent by our client)
     // must never credit points.
-    creditable: rewardEventType === "valued" && (eventType === "impression" || eventType === "click") && parsed !== null
+    // Tolerate a missing event_type macro in the dashboard URL: docs say
+    // grant once per ymid when valued; a present-but-unknown type still blocks.
+    creditable: rewardEventType === "valued" && (eventType === "impression" || eventType === "click" || eventType === "") && parsed !== null
       && !/in_?app/i.test(params.get("request_var") ?? ""),
   };
 }

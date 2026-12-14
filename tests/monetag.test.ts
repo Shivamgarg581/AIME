@@ -91,3 +91,13 @@ describe("monetag formats", () => {
     expect(parseMonetagPostback(params({ ymid: "", request_var: "" })).creditable).toBe(false);
   });
 });
+
+describe("monetag postback tolerance", () => {
+  it("valued with missing event_type macro still credits; unknown type blocks", () => {
+    expect(parseMonetagPostback(params({ event_type: "" })).creditable).toBe(true);
+    expect(parseMonetagPostback(params({ event_type: "view" })).creditable).toBe(false);
+  });
+  it("secret compare trims whitespace", () => {
+    expect(verifyMonetagSecret(" s3cret-token ", "s3cret-token")).toBe(true);
+  });
+});

@@ -60,7 +60,19 @@ export async function launchRewardedAd(providerId: string): Promise<void> {
 }
 
 
-type MonetagShow = (opts?: unknown) => Promise<{ reward_event_type?: string } | undefined>;
+type MonetagResult = { reward_event_type?: string; event_type?: string; variable2?: string; zone_id?: number|string; sub_zone_id?: number|string; request_var?: string } | undefined;
+type MonetagShow = (opts?: unknown) => Promise<MonetagResult>;
+
+/** Per Monetag frontend-callback docs, a resolved promise WITHOUT
+ *  reward_event_type means the event was NOT backend-confirmed (resolves
+ *  undefined on zones without reward postback / unconfirmed events) — it
+ *  must never be shown as "verification pending". Only valued/non_valued
+ *  are confirmed outcomes. */
+export function monetagClientOutcome(result: MonetagResult): "valued" | "non_valued" | "unconfirmed" {
+  if (result?.reward_event_type === "valued") return "valued";
+  if (result?.reward_event_type === "non_valued") return "non_valued";
+  return "unconfirmed";
+}
 
 /** Diagnostic logging for SDK load/show failures. Never log secrets, ymid
  *  (contains the user id), or callback URLs — zone id and format are public. */
@@ -182,7 +194,7 @@ export async function launchMonetagRewarded(format: "interstitial" | "popup"): P
   if (!userId) throw new Error("Please open AIME inside Telegram and sign in before watching ads.");
   const ymid = `${userId}.${crypto.randomUUID()}`;
   const requestVar = format === "popup" ? "rewarded_popup" : "rewarded_ad_center";
-  let result: { reward_event_type?: string } | undefined;
+  let result: MonetagResult;
   monetagDiag("info", "requesting ad", { format });
   try {
     if (format === "popup") {
@@ -193,7 +205,7 @@ export async function launchMonetagRewarded(format: "interstitial" | "popup"): P
         monetagDiag("warn", "preload failed, showing anyway", { format, error: e instanceof Error ? e.message : String(e) });
         return undefined;
       });
-      result = await showAd({ ymid, requestVar });
+      result = await showAd({ type: "end", ymid, requestVar });
     }
   } catch (e) {
     const error = e instanceof Error ? e.message : String(e);
@@ -201,10 +213,13 @@ export async function launchMonetagRewarded(format: "interstitial" | "popup"): P
     void reportMonetagClientOutcome({ outcome: "rejected", format, ymid, error });
     throw new Error(monetagShowErrorMessage(e));
   }
-  monetagDiag("info", "ad show promise resolved", { format, rewardEventType: result?.reward_event_type ?? "unknown" });
-  void reportMonetagClientOutcome({ outcome: result?.reward_event_type === "non_valued" ? "non_valued" : "resolved", format, ymid, rewardEventType: result?.reward_event_type });
-  if (result?.reward_event_type === "non_valued")
+  const outcome = monetagClientOutcome(result);
+  monetagDiag("info", "ad show promise resolved", { format, outcome, rewardEventType: result?.reward_event_type ?? "missing", eventType: result?.event_type ?? "missing", ymidEchoed: result?.variable2 === ymid });
+  void reportMonetagClientOutcome({ outcome, format, ymid, rewardEventType: result?.reward_event_type, eventType: result?.event_type, ymidEchoed: result?.variable2 === ymid });
+  if (outcome === "non_valued")
     throw new Error("Ad finished but was not counted as valued by Monetag, so no points were credited.");
+  if (outcome === "unconfirmed")
+    throw new Error("Ad finished but Monetag did not confirm the view, so no points were credited. Please try again later.");
 }
 
 /**

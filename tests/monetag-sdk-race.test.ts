@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { monetagShowErrorMessage, waitForShow } from "../src/components/AdReward";
+import { monetagClientOutcome, monetagShowErrorMessage, waitForShow } from "../src/components/AdReward";
 
 describe("waitForShow (Monetag SDK race)", () => {
   it("resolves once show_<zone> appears after the script tag", async () => {
@@ -24,5 +24,14 @@ describe("monetagShowErrorMessage", () => {
     expect(monetagShowErrorMessage(new Error("Failed to verify the ad show"))).toMatch(/could not verify/);
     expect(monetagShowErrorMessage(new Error("No ads available"))).toMatch(/No ad available/);
     expect(monetagShowErrorMessage(new Error("network exploded"))).toMatch(/Ad could not be shown: network exploded/);
+  });
+});
+
+describe("monetagClientOutcome", () => {
+  it("undefined result is unconfirmed, never verification-pending", () => {
+    expect(monetagClientOutcome(undefined)).toBe("unconfirmed");
+    expect(monetagClientOutcome({})).toBe("unconfirmed");
+    expect(monetagClientOutcome({ reward_event_type: "valued" })).toBe("valued");
+    expect(monetagClientOutcome({ reward_event_type: "non_valued" })).toBe("non_valued");
   });
 });

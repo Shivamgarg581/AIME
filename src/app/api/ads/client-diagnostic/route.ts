@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
   try {
     const s = requireSession();
     const body = await req.json().catch(() => ({}));
-    const outcome = ["resolved", "rejected", "non_valued"].includes(body?.outcome) ? body.outcome : null;
+    const outcome = ["resolved", "rejected", "non_valued", "valued", "unconfirmed"].includes(body?.outcome) ? body.outcome : null;
     if (!outcome) return NextResponse.json({ ok: false }, { status: 400 });
     const ymid = typeof body?.ymid === "string" ? body.ymid : "";
     // Only accept diagnostics for the signed-in user's own ymid.
