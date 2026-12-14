@@ -187,11 +187,12 @@ async function reportMonetagClientOutcome(body: Record<string, unknown>): Promis
 }
 
 export async function launchMonetagRewarded(format: "interstitial" | "popup"): Promise<{ ymid: string; outcome: "valued" | "non_valued" | "unconfirmed" }> {
+  const response = await fetch("/api/ads/monetag/start", {method:"POST",cache:"no-store"});
+  const attempt = await response.json();
+  if (!response.ok || !attempt.ok || typeof attempt.ymid !== "string") throw new Error("Rewarded ads unavailable. Please sign in and check provider configuration.");
+  if (String(attempt.zoneId) !== process.env.NEXT_PUBLIC_MONETAG_ZONE_ID) throw new Error("Monetag zone configuration mismatch.");
+  const ymid: string = attempt.ymid;
   const showAd = await monetagShow();
-  const me = await fetch("/api/me").then((r) => r.json()).catch(() => null);
-  const userId = me?.user?.id;
-  if (!userId) throw new Error("Please open AIME inside Telegram and sign in before watching ads.");
-  const ymid = `${userId}.${crypto.randomUUID()}`;
   const requestVar = format === "popup" ? "rewarded_popup" : "rewarded_ad_center";
   let result: MonetagResult;
   monetagDiag("info", "requesting ad", { format });
@@ -199,14 +200,6 @@ export async function launchMonetagRewarded(format: "interstitial" | "popup"): P
     if (format === "popup") {
       result = await showAd({ type: "pop", ymid, requestVar });
     } else {
-      // Preload, then show with the SAME ymid (Monetag docs recommendation).
-      await showAd({ type: "preload", ymid, requestVar }).catch((e) => {
-        monetagDiag("warn", "preload failed, showing anyway", { format, error: e instanceof Error ? e.message : String(e) });
-        return undefined;
-      });
-      // Exact official rewarded-interstitial call (docs: show_XXX({ ymid, requestVar })).
-      // Do NOT pass type:"end" — that is not in the official example and may
-      // route the SDK away from backend reward confirmation.
       result = await showAd({ ymid, requestVar });
     }
   } catch (e) {
@@ -218,6 +211,7 @@ export async function launchMonetagRewarded(format: "interstitial" | "popup"): P
   const outcome = monetagClientOutcome(result);
   monetagDiag("info", "ad show promise resolved", { format, outcome, rewardEventType: result?.reward_event_type ?? "missing", eventType: result?.event_type ?? "missing", ymidEchoed: result?.variable2 === ymid });
   void reportMonetagClientOutcome({ outcome, format, ymid, rewardEventType: result?.reward_event_type, eventType: result?.event_type, ymidEchoed: result?.variable2 === ymid });
+  try { sessionStorage.setItem("aime:pending-ad-ymid", ymid); window.dispatchEvent(new CustomEvent("aime:pending-ad")); } catch {}
   return { ymid, outcome };
 }
 
