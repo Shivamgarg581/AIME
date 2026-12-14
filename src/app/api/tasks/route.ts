@@ -23,7 +23,10 @@ export async function GET() {
         .order("created_at", { ascending: false }).limit(1),
     ]);
     const catById = new Map((categories ?? []).map((c: any) => [c.id, c]));
-    const safe = (tasks ?? []).map((t: any) => {
+    const nowMs = Date.now();
+    const safe = (tasks ?? [])
+      .filter((t: any) => (!t.starts_at || Date.parse(t.starts_at) <= nowMs) && (!t.ends_at || Date.parse(t.ends_at) > nowMs))
+      .map((t: any) => {
       const cfg = { ...(t.config ?? {}) }; delete cfg.answers; delete cfg.correctIndex; delete cfg.verificationCode;
       const cat = catById.get(t.category_id);
       return { id: t.id, slug: t.slug, title: t.title, description: t.description, type: t.task_type,
@@ -47,6 +50,22 @@ export async function POST(req: NextRequest) {
     const body = completeSchema.parse(await req.json());
     const { data: task } = await db.from("tasks").select("*").eq("id", body.taskId).eq("status", "active").maybeSingle();
     if (!task) return jsonError(404, "not_found", "Task not found or inactive");
+    const nowCheck = Date.now();
+    if ((task.starts_at && Date.parse(task.starts_at) > nowCheck) || (task.ends_at && Date.parse(task.ends_at) <= nowCheck))
+      return jsonError(410, "task_expired", "This task is not available right now");
+    // Activity-verified daily tasks: never trust a click alone.
+    const todayUtc = new Date().toISOString().slice(0, 10);
+    if (task.config?.requiresGameToday) {
+      const { data: played } = await db.from("game_sessions").select("id")
+        .eq("user_id", s.userId).eq("status", "submitted")
+        .gte("submitted_at", `${todayUtc}T00:00:00Z`).limit(1);
+      if (!played?.length) return jsonError(403, "not_played", "Play any game first, then claim this task");
+    }
+    if (task.config?.requiresCheckinToday) {
+      const { data: checked } = await db.from("checkins").select("id")
+        .eq("user_id", s.userId).eq("checkin_date", todayUtc).limit(1);
+      if (!checked?.length) return jsonError(403, "not_checked_in", "Complete today's check-in first, then claim this task");
+    }
     if (task.task_type === "quiz" && Array.isArray(task.config?.answers)) {
       const correct = task.config.answers as number[];
       if (!body.answers || body.answers.length !== correct.length)
