@@ -199,14 +199,7 @@ export async function launchMonetagRewarded(format: "interstitial" | "popup"): P
     if (format === "popup") {
       result = await showAd({ type: "pop", ymid, requestVar });
     } else {
-      // Preload, then show with the SAME ymid (Monetag docs recommendation).
-      await showAd({ type: "preload", ymid, requestVar }).catch((e) => {
-        monetagDiag("warn", "preload failed, showing anyway", { format, error: e instanceof Error ? e.message : String(e) });
-        return undefined;
-      });
-      // Exact official rewarded-interstitial call (docs: show_XXX({ ymid, requestVar })).
-      // Do NOT pass type:"end" — that is not in the official example and may
-      // route the SDK away from backend reward confirmation.
+      // Direct documented invocation isolates preload behavior during diagnosis.
       result = await showAd({ ymid, requestVar });
     }
   } catch (e) {
@@ -249,8 +242,6 @@ export function MonetagInAppInterstitial() {
     // Temporarily DISABLED by default to isolate rewarded ads and eliminate
     // possible SDK interference between inApp session and rewarded shows.
     // Re-enable only explicitly: NEXT_PUBLIC_MONETAG_INAPP_ENABLED=true
-    if (process.env.NEXT_PUBLIC_MONETAG_INAPP_ENABLED !== "true") return;
-    if (inAppStarted || !process.env.NEXT_PUBLIC_MONETAG_ZONE_ID) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -339,20 +330,26 @@ export function PendingAdRewardTracker() {
     let activeYmid: string | null = null;
     let pollTimer: ReturnType<typeof setInterval> | undefined;
     let tries = 0;
+    let checking = false;
+    let exhaustedYmid: string | null = null;
     const stopPolling = () => { if (pollTimer) clearInterval(pollTimer); pollTimer = undefined; activeYmid = null; tries = 0; };
     const clearStored = (ymid: string) => { try { if (sessionStorage.getItem("aime:pending-ad-ymid") === ymid) sessionStorage.removeItem("aime:pending-ad-ymid"); } catch {} };
     const checkOnce = async (ymid: string) => {
+      if (checking || activeYmid !== ymid) return;
+      checking = true;
       tries++;
+      try {
       const r = await fetch(`/api/ads/status?ymid=${encodeURIComponent(ymid)}`, { cache: "no-store" }).then((x) => x.json()).catch(() => null);
       if (activeYmid !== ymid) return;
       if (r?.reward?.status === "verified" && r.reward.amount > 0) {
         clearStored(ymid); stopPolling();
         window.dispatchEvent(new CustomEvent("aime:checkin"));
       } else if (r?.reward?.status === "no_credit") { clearStored(ymid); stopPolling(); }
-      else if (tries >= 60) stopPolling(); // keep stored ymid for next mount/session
+      else if (tries >= 60) { exhaustedYmid = ymid; stopPolling(); }
+      } finally { checking = false; }
     };
     const startFor = (ymid: string | null) => {
-      if (!ymid || ymid === activeYmid) return;
+      if (!ymid || ymid === activeYmid || ymid === exhaustedYmid) return;
       stopPolling(); activeYmid = ymid; tries = 0;
       void checkOnce(ymid);
       pollTimer = setInterval(() => { void checkOnce(ymid); }, 5000);
