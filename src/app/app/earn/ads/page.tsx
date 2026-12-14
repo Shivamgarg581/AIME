@@ -17,6 +17,7 @@ export default function AdCenter() {
   const api = useApi<any>("/api/ads/status");
   const [modal, setModal] = useState<null | { provider: any; phase: "loading" | "waiting" | "done" | "error"; message: string; credited?: boolean }>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const activeAttemptRef = useRef(false);
   const baselineRewardsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
@@ -35,7 +36,8 @@ export default function AdCenter() {
   const inCooldown = cooldownUntil > Date.now();
 
   const openAd = async (provider: any, format: "interstitial" | "popup" = "interstitial") => {
-    if (!provider?.available) return;
+    if (!provider?.available || activeAttemptRef.current) return;
+    activeAttemptRef.current = true;
     baselineRewardsRef.current = new Set<string>((api.data.recentRewards ?? []).map((r: any) => String(r.id)));
     setModal({ provider, phase: "loading", message: "Loading sponsored ad…" });
     try {
@@ -59,16 +61,19 @@ export default function AdCenter() {
           ));
           if (freshReward) {
             if (pollRef.current) clearInterval(pollRef.current);
+            activeAttemptRef.current = false;
             setModal({ provider, phase: "done", credited: true, message: `Verified! +${fmt(freshReward.amount)} PTS credited` });
-            try { sessionStorage.removeItem("aime:pending-ad-ymid"); } catch {}
+            try { if (attempt && sessionStorage.getItem("aime:pending-ad-ymid") === attempt.ymid) sessionStorage.removeItem("aime:pending-ad-ymid"); } catch {}
             window.dispatchEvent(new CustomEvent("aime:checkin"));
             api.reload();
           } else if (attempt && r?.reward?.status === "no_credit") {
             if (pollRef.current) clearInterval(pollRef.current);
+            activeAttemptRef.current = false;
             setModal({ provider, phase: "error", message: "Server recorded this ad without a reward. Cooldown, daily limit or placement rules may apply." });
             api.reload();
           } else if (tries >= 24) {
             if (pollRef.current) clearInterval(pollRef.current);
+            activeAttemptRef.current = false;
             setModal({ provider, phase: "done", credited: false, message: "No verified reward received yet. If Monetag confirms later, points will appear in your history." });
             api.reload();
           }
@@ -77,6 +82,7 @@ export default function AdCenter() {
         }
       }, 5000);
     } catch (e) {
+      activeAttemptRef.current = false;
       setModal({ provider, phase: "error", message: e instanceof Error ? e.message : "No ad available right now." });
     }
   };
@@ -90,7 +96,7 @@ export default function AdCenter() {
   const providerMeta = (p: any) => !p?.available
     ? "No inventory in your region"
     : `+${fmt(p.rewardPoints)} PTS · ${Math.max(0, p.dailyCap - p.todayCount)} left today`;
-  const watchDisabled = (p: any) => !p?.available || capReached || inCooldown;
+  const watchDisabled = (p: any) => !p?.available || capReached || inCooldown || activeAttemptRef.current;
 
   return (
     <>
