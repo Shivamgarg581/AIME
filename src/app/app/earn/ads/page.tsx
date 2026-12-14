@@ -39,8 +39,8 @@ export default function AdCenter() {
     baselineRewardsRef.current = new Set<string>((api.data.recentRewards ?? []).map((r: any) => String(r.id)));
     setModal({ provider, phase: "loading", message: "Loading sponsored ad…" });
     try {
-      if (provider.id === "monetag") await launchMonetagRewarded(format);
-      else await launchRewardedAd(provider.id);
+      const attempt = provider.id === "monetag" ? await launchMonetagRewarded(format) : null;
+      if (!attempt) await launchRewardedAd(provider.id);
       setModal({ provider, phase: "waiting", message: "Ad finished. Waiting for provider verification…" });
       // Check verified ledger activity rather than another provider's total count.
       // A postback may arrive during the SDK promise; capture history before showing.
@@ -52,17 +52,21 @@ export default function AdCenter() {
         checking = true;
         try {
           tries++;
-          const r = await fetch("/api/ads/status", { cache: "no-store" }).then((x) => x.json()).catch(() => null);
-          const freshReward = r?.ok && (r.recentRewards ?? []).find((item: any) =>
+          const r = await fetch(attempt ? `/api/ads/status?ymid=${encodeURIComponent(attempt.ymid)}` : "/api/ads/status", { cache: "no-store" }).then((x) => x.json()).catch(() => null);
+          const freshReward = r?.ok && (attempt ? (r.reward?.status === "verified" && r.reward.amount > 0 ? r.reward : null) : (r.recentRewards ?? []).find((item: any) =>
             !beforeIds.has(String(item.id)) && Number(item.amount) > 0 && item.status === "verified"
-          );
+          ));
           if (freshReward) {
             if (pollRef.current) clearInterval(pollRef.current);
             setModal({ provider, phase: "done", credited: true, message: `Verified! +${fmt(freshReward.amount)} PTS credited` });
             api.reload();
-          } else if (tries >= 12) {
+          } else if (attempt && r?.reward?.status === "no_credit") {
             if (pollRef.current) clearInterval(pollRef.current);
-            setModal({ provider, phase: "done", credited: false, message: "No verified reward found yet. Please check Ad Rewards history or contact support; an ad display alone is not proof of a paid completion." });
+            setModal({ provider, phase: "error", message: "Server recorded this ad without a reward. Cooldown, daily limit or placement rules may apply." });
+            api.reload();
+          } else if (tries >= 24) {
+            if (pollRef.current) clearInterval(pollRef.current);
+            setModal({ provider, phase: "done", credited: false, message: "No verified reward received yet. If Monetag confirms later, points will appear in your history." });
             api.reload();
           }
         } finally {
@@ -245,8 +249,8 @@ export default function AdCenter() {
             <span className="font-label text-label-sm text-brand-lime">SPONSORED PREVIEW</span>
             <h2 className="font-headline text-headline-md">{modal.provider.name} Rewarded</h2>
             <div className="rounded-xl bg-dark-surface-container-low border border-dark-outline-variant p-gutter-xl flex flex-col items-center gap-gutter-sm">
-              <span className={`material-symbols-outlined text-[40px] ${modal.phase === "done" ? "text-success" : modal.phase === "error" ? "text-dark-error" : "text-dark-primary"}`}>
-                {modal.phase === "done" ? "check_circle" : modal.phase === "error" ? "error" : "smart_display"}
+              <span className={`material-symbols-outlined text-[40px] ${modal.phase === "done" && modal.credited ? "text-success" : modal.phase === "error" ? "text-dark-error" : "text-dark-primary"}`}>
+                {modal.phase === "done" && modal.credited ? "check_circle" : modal.phase === "error" ? "error" : "smart_display"}
               </span>
               <span className="font-body text-body-md text-dark-on-surface-variant tabular-nums">{modal.message}</span>
             </div>
@@ -255,7 +259,7 @@ export default function AdCenter() {
               <span className="font-label text-label-lg">
                 {modal.phase === "loading" ? "Please wait..."
                   : modal.phase === "waiting" ? "Close — verification continues"
-                  : modal.phase === "done" && modal.credited ? `Collect +${fmt(modal.provider.rewardPoints)} PTS`
+                  : modal.phase === "done" && modal.credited ? "Done"
                   : "Close"}
               </span>
             </button>
