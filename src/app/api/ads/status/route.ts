@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { requireSession, handleAuthError } from "@/lib/auth";
 import { requireDb } from "@/lib/supabase-server";
 import { AD_PROVIDERS, AD_REWARD_POINTS, AD_COOLDOWN_SECONDS, AD_DAILY_CAP, type AdProviderId } from "@/lib/ads/providers";
@@ -13,9 +13,25 @@ export const dynamic = "force-dynamic";
  * configured the center shows the honest unavailable state — rewards are
  * credited only by verified provider postbacks, never simulated.
  */
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
     const s = requireSession(); const db = requireDb();
+    const ymid = req.nextUrl.searchParams.get("ymid");
+    if (ymid !== null) {
+      const parts = ymid.split(".");
+      if (parts.length !== 2 || parts[0] !== s.userId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(parts[1]))
+        return NextResponse.json({ ok: false }, { status: 400 });
+      const { data: provider, error: pe } = await db.from("ad_providers").select("id").eq("slug", "monetag").maybeSingle();
+      if (pe) throw pe;
+      if (!provider) return NextResponse.json({ ok: true, reward: null });
+      const { data: event, error: ee } = await db.from("ad_events").select("points_awarded,ledger_entry_id,metadata").eq("provider_id", provider.id).eq("user_id", s.userId).eq("provider_event_id", ymid).maybeSingle();
+      if (ee) throw ee;
+      if (!event) return NextResponse.json({ ok: true, reward: null });
+      if (!event.ledger_entry_id) return NextResponse.json({ ok: true, reward: { status: "no_credit", amount: 0 } });
+      const { data: ledger, error: le } = await db.from("points_ledger").select("status,amount_points").eq("id", event.ledger_entry_id).eq("user_id", s.userId).maybeSingle();
+      if (le) throw le;
+      return NextResponse.json({ ok: true, reward: ledger ? { status: ledger.status, amount: Number(ledger.amount_points) } : null });
+    }
     const startOfToday = new Date(); startOfToday.setUTCHours(0, 0, 0, 0);
 
     const [{ data: providerRows, error: providerError }, { data: placements, error: placementError }, { data: todayEvents, error: eventError }, { data: recentRewards, error: ledgerError }] =
