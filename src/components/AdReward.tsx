@@ -155,7 +155,9 @@ async function monetagShow(): Promise<MonetagShow> {
 /** Distinguish "no ad to show" (no fill) from other show failures. */
 export function monetagShowErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error ?? "");
-  if (/no ad|no fill|not available|failed to verify|no ads/i.test(message))
+  if (/failed to verify/i.test(message))
+    return "Ad was shown but Monetag could not verify the view, so no points were credited. Try again later.";
+  if (/no ad|no fill|not available|no ads/i.test(message))
     return "No ad available right now — Monetag had no ad to show. Try again in a few minutes.";
   return message ? `Ad could not be shown: ${message}` : "Ad could not be shown right now. Try again in a few minutes.";
 }
@@ -168,6 +170,11 @@ export function monetagShowErrorMessage(error: unknown): string {
  * Popup uses the object form { type: "pop", ymid, requestVar } (the
  * string shorthand show_<zone>("pop") cannot carry ymid).
  */
+/** Fire-and-forget SDK outcome report (diagnostics only, never credits). */
+async function reportMonetagClientOutcome(body: Record<string, unknown>): Promise<void> {
+  try { await fetch("/api/ads/client-diagnostic", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); } catch { /* diagnostics only */ }
+}
+
 export async function launchMonetagRewarded(format: "interstitial" | "popup"): Promise<void> {
   const showAd = await monetagShow();
   const me = await fetch("/api/me").then((r) => r.json()).catch(() => null);
@@ -189,10 +196,13 @@ export async function launchMonetagRewarded(format: "interstitial" | "popup"): P
       result = await showAd({ ymid, requestVar });
     }
   } catch (e) {
-    monetagDiag("warn", "ad show failed", { format, error: e instanceof Error ? e.message : String(e) });
+    const error = e instanceof Error ? e.message : String(e);
+    monetagDiag("warn", "ad show promise rejected", { format, error });
+    void reportMonetagClientOutcome({ outcome: "rejected", format, ymid, error });
     throw new Error(monetagShowErrorMessage(e));
   }
-  monetagDiag("info", "ad finished", { format, rewardEventType: result?.reward_event_type ?? "unknown" });
+  monetagDiag("info", "ad show promise resolved", { format, rewardEventType: result?.reward_event_type ?? "unknown" });
+  void reportMonetagClientOutcome({ outcome: result?.reward_event_type === "non_valued" ? "non_valued" : "resolved", format, ymid, rewardEventType: result?.reward_event_type });
   if (result?.reward_event_type === "non_valued")
     throw new Error("Ad finished but was not counted as valued by Monetag, so no points were credited.");
 }

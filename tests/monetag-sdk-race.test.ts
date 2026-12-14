@@ -21,7 +21,7 @@ describe("waitForShow (Monetag SDK race)", () => {
 
 describe("monetagShowErrorMessage", () => {
   it("classifies no-fill separately from load timeout", () => {
-    expect(monetagShowErrorMessage(new Error("Failed to verify the ad show"))).toMatch(/No ad available/);
+    expect(monetagShowErrorMessage(new Error("Failed to verify the ad show"))).toMatch(/could not verify/);
     expect(monetagShowErrorMessage(new Error("No ads available"))).toMatch(/No ad available/);
     expect(monetagShowErrorMessage(new Error("network exploded"))).toMatch(/Ad could not be shown: network exploded/);
   });
