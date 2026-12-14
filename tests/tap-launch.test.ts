@@ -36,7 +36,8 @@ describe("proposed tokenomics estimate", () => {
     const est = estimateTokenAllocation({ userVerifiedPoints: 250, totalEligibleCommunityPoints: 1000 });
     expect(est.estimatedTokens).toBe(125_000_000);
     expect(est.shareBps).toBe(2500);
-    expect(est.note).toMatch(/unapproved/i);
+    expect(est.note).toMatch(/approved tokenomics plan/i);
+    expect(est.note).toMatch(/not a guaranteed|scenario/i);
   });
 });
 

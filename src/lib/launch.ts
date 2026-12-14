@@ -23,7 +23,7 @@ export const COMMUNITY_POOL_TOKENS =
 export interface TokenAllocationEstimate {
   /** Share of eligible points, basis points. */
   shareBps: number;
-  /** Estimated whole AIME from the proposed community pool (floor). */
+  /** Estimated whole AIME from the approved-plan community pool (floor). */
   estimatedTokens: number;
   available: boolean;
   note: string;
@@ -31,7 +31,7 @@ export interface TokenAllocationEstimate {
 
 /**
  * Estimated allocation = user verified points / total eligible points
- * × proposed community pool (50% of supply). Unavailable (0) until there
+ * × approved-plan community pool (50% of supply). Unavailable (0) until there
  * are eligible community points; never invents a number.
  */
 export function estimateTokenAllocation(input: {
@@ -45,7 +45,7 @@ export function estimateTokenAllocation(input: {
       shareBps: 0,
       estimatedTokens: 0,
       available: false,
-      note: "Estimate appears once eligible community points exist. Based on proposed, unapproved tokenomics (50% community pool); final allocation follows published snapshot rules.",
+      note: "Estimate appears once eligible community points exist. Based on the approved tokenomics plan (50% community pool; plan only, no distribution yet); final allocation follows published snapshot rules.",
     };
   }
   const capped = Math.min(user, total);
@@ -56,7 +56,7 @@ export function estimateTokenAllocation(input: {
     shareBps: Math.floor((capped / total) * 10000),
     estimatedTokens,
     available: true,
-    note: "Scenario estimate from proposed, unapproved tokenomics (50% community pool = 500,000,000 AIME), shared by verified points. Final allocation follows published snapshot rules and anti-fraud review.",
+    note: "Scenario estimate from the approved tokenomics plan (50% community pool = 500,000,000 AIME), shared by verified points. Final allocation follows published snapshot rules and anti-fraud review.",
   };
 }
 

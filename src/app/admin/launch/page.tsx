@@ -129,7 +129,7 @@ export default function AdminLaunch() {
 
       <Panel title="Airdrop & Snapshot Controls">
         <p className="font-body text-body-md text-dark-on-surface-variant">
-          Proposed tokenomics (not yet approved):{" "}
+          Approved tokenomics plan:{" "}
           {(d.airdrop?.proposedTokenomics?.allocations ?? [])
             .map((a: any) => `${a.label} ${a.pct}%`).join(" · ")}
         </p>

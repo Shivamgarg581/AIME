@@ -123,7 +123,7 @@ export async function GET() {
         totalEligiblePoints: Number(totalsRes.data ?? 0),
         seasons, snapshots,
         proposedTokenomics: {
-          approved: false, label: "Proposed tokenomics — not yet approved",
+          approved: true, label: "Approved tokenomics plan (13 Dec 2026) — plan only, no transfers yet",
           allocations: PROPOSED_TOKENOMICS.map((a) => ({ ...a, tokens: (1_000_000_000 * a.pct) / 100 })),
         },
       },

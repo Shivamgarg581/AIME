@@ -92,7 +92,7 @@ export default function Airdrop() {
             {d?.tokenEstimate?.available ? `${fmt(d.tokenEstimate.estimatedTokens)} AIME` : "Not available yet"}
           </span>
           <p className="font-body text-body-md text-dark-on-surface-variant">
-            {d?.tokenEstimate?.note ?? "Estimate uses proposed, unapproved tokenomics (50% community pool), shared by verified points."}
+            {d?.tokenEstimate?.note ?? "Estimate uses the approved tokenomics plan (50% community pool), shared by verified points. Not guaranteed."}
           </p>
           {d?.token?.mint && (
             <p className="font-mono text-mono-sm text-dark-on-surface-variant break-all">
@@ -104,9 +104,9 @@ export default function Airdrop() {
 
       <section className="rounded-xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
         <div className="flex items-center justify-between gap-gutter-md">
-          <h2 className="font-headline text-title-lg">Proposed Tokenomics</h2>
+          <h2 className="font-headline text-title-lg">Approved Tokenomics Plan</h2>
           <span className="px-gutter-sm py-0.5 rounded-full bg-warning/15 text-warning">
-            <span className="font-label text-label-sm">Proposed · not yet approved</span>
+            <span className="font-label text-label-sm">Approved plan · distribution not started</span>
           </span>
         </div>
         {(d?.proposedTokenomics?.allocations ?? []).map((a: any) => (
@@ -199,6 +199,14 @@ export default function Airdrop() {
           {d?.disclaimer ?? "Estimate only, based on real settled revenue. No token price exists yet."}
         </p>
         <Link href="/transparency" className="font-label text-label-md text-brand-cyan">Open Transparency Center</Link>
+      </section>
+
+      <section className="rounded-xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <h2 className="font-headline text-title-lg">Airdrop Rules &amp; FAQ</h2>
+        <p className="font-body text-body-md text-dark-on-surface-variant">Season 1 participation is open: earn verified points in the Mini App — no separate registration and no fee. Points are platform points, separate from the $AIME token.</p>
+        <p className="font-body text-body-md text-dark-on-surface-variant">Eligibility needs an active account, verified points and a linked, ownership-verified Solana wallet. Bots, duplicate accounts and fake activity are excluded at snapshot.</p>
+        <p className="font-body text-body-md text-dark-on-surface-variant">Allocation follows your share of eligible verified points under the approved tokenomics plan and available funding. Estimates are scenarios only — no amount, price or date is guaranteed. No snapshot or claim date is confirmed yet; rules publish before any snapshot.</p>
+        <Link href="/app/help" className="font-label text-label-md text-brand-cyan">Full FAQ &amp; support</Link>
       </section>
     </div>
   );

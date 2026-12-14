@@ -55,7 +55,7 @@ export async function GET() {
       totalEligibleCommunityPoints: Number(totals ?? 0),
       proposedTokenomics: {
         approved: true,
-        label: "Approved allocation plan — no transfers authorized",
+        label: "Approved tokenomics plan (13 Dec 2026) — plan only, no transfers yet",
         supply: 1_000_000_000,
         communityPoolTokens: COMMUNITY_POOL_TOKENS,
         allocations: PROPOSED_TOKENOMICS.map((a) => ({
@@ -67,6 +67,6 @@ export async function GET() {
       allocationBps: allocationSetting?.value ?? null,
       wallet: wallet ?? null,
       claim: allocation ?? null, // null = no snapshot/allocation yet, claim locked
-      disclaimer: "Estimates only. Token allocation uses the approved allocation plan (50% community); monetary rewards come from real settled revenue. No snapshot or claim date is confirmed." });
+      disclaimer: "Estimates only. Token estimate uses the approved tokenomics plan (50% community pool); it is not a guaranteed allocation; monetary rewards come from real settled revenue. No snapshot or claim date is confirmed." });
   } catch (e) { return handleAuthError(e); }
 }
