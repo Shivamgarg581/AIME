@@ -40,20 +40,31 @@ export default function AdCenter() {
       if (provider.id === "monetag") await launchMonetagRewarded(format);
       else await launchRewardedAd(provider.id);
       setModal({ provider, phase: "waiting", message: "Ad finished. Waiting for provider verification…" });
-      // Poll real status until the verified postback credits (or ~60s).
-      const before = api.data.todayCount;
+      // Check verified ledger activity rather than another provider's total count.
+      // A postback may arrive during the SDK promise; capture history before showing.
+      const beforeIds = new Set<string>((api.data.recentRewards ?? []).map((r: any) => String(r.id)));
       let tries = 0;
+      let checking = false;
       pollRef.current = setInterval(async () => {
-        tries++;
-        const r = await fetch("/api/ads/status").then((x) => x.json()).catch(() => null);
-        if (r?.ok && r.todayCount > before) {
-          if (pollRef.current) clearInterval(pollRef.current);
-          setModal({ provider, phase: "done", credited: true, message: `Verified! +${fmt(provider.rewardPoints)} PTS credited` });
-          api.reload();
-        } else if (tries >= 12) {
-          if (pollRef.current) clearInterval(pollRef.current);
-          setModal({ provider, phase: "done", message: "Verification pending — points credit after the provider confirms on our server." });
-          api.reload();
+        if (checking) return;
+        checking = true;
+        try {
+          tries++;
+          const r = await fetch("/api/ads/status", { cache: "no-store" }).then((x) => x.json()).catch(() => null);
+          const freshReward = r?.ok && (r.recentRewards ?? []).find((item: any) =>
+            !beforeIds.has(String(item.id)) && Number(item.amount) > 0 && item.status === "verified"
+          );
+          if (freshReward) {
+            if (pollRef.current) clearInterval(pollRef.current);
+            setModal({ provider, phase: "done", credited: true, message: `Verified! +${fmt(freshReward.amount)} PTS credited` });
+            api.reload();
+          } else if (tries >= 12) {
+            if (pollRef.current) clearInterval(pollRef.current);
+            setModal({ provider, phase: "done", credited: false, message: "No verified reward found yet. Please check Ad Rewards history or contact support; an ad display alone is not proof of a paid completion." });
+            api.reload();
+          }
+        } finally {
+          checking = false;
         }
       }, 5000);
     } catch (e) {
