@@ -31,13 +31,23 @@ https://docs.monetag.com/docs/postbacks/macroses/):
      object form (the `show_12477738('pop')` shorthand cannot carry ymid):
      `show_12477738({ type: 'pop', ymid, requestVar: 'rewarded_popup' })`.
      Same postback, same valued-only 15-point credit, same caps/cooldown.
-   - **In-App Interstitial** (non-rewarded, revenue only) — auto-started
-     once per session inside the Mini App shell only (not onboarding,
-     website, admin or advertiser):
-     `show_12477738({ type: 'inApp', inAppSettings: { frequency: 2,
-     capping: 0.1, interval: 30, timeout: 5, everyPage: false } })`.
-     No ymid is passed and the postback parser refuses in-app events, so
-     these ads never credit points.
+   - **In-App Interstitial** (non-rewarded, revenue only, no points
+     promise) — one automatic SDK session inside the Mini App shell only
+     (not onboarding, website, admin or advertiser), policy in
+     `src/lib/ads/inapp.ts`:
+     `show_12477738({ type: 'inApp', inAppSettings: { frequency: 8,
+     capping: 2, interval: 900, timeout: 15, everyPage: false } })` —
+     first ad ~15s after the session starts, then every 15 minutes, max
+     8 per 2 hours. Session start waits until Telegram sign-in settles
+     (never blocks login), is deferred while the user is in active play
+     (`/app/play*`, incl. Tap & Earn) or on the rewarded Ad Center, and
+     cannot restart within 15 minutes of the previous session start, so
+     reloading cannot farm a fresh first ad. Repeated `inApp` calls are
+     ignored by the SDK, so the session starts exactly once per page
+     load; once running, the SDK owns the timing (it cannot be paused
+     mid-game — the 15-minute interval is the guard). No ymid is passed
+     and the postback parser refuses in-app events, so these ads never
+     credit points.
 3. **Postback** — Monetag sends a **GET** to the URL configured in its
    dashboard, macros substituted. Monetag does **not** HMAC-sign postbacks;
    authentication is the `secret` token embedded in that URL (stored only in

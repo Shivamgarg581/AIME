@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Card, Badge } from "./ui";
+import { INAPP_LAST_START_KEY, INAPP_SETTINGS, inAppStartDelayMs, isInAppSafePath } from "@/lib/ads/inapp";
 /**
  * Rewarded-ad placement. Real SDKs (Monetag/AdsGram) load only when their
  * public ids are configured; the reward itself is credited exclusively by
@@ -197,25 +198,80 @@ export async function launchMonetagRewarded(format: "interstitial" | "popup"): P
 }
 
 /**
- * Monetag In-App Interstitial (non-rewarded, revenue only): auto-shows
- * inside the Telegram Mini App shell per Monetag settings — 2 ads within
- * 0.1h, 30s interval, 5s delay, session kept across pages. No ymid is
- * passed, so its impression postbacks can never credit points. Started
- * once per browser session; no-op when the zone is not configured.
+ * Monetag In-App Interstitial (non-rewarded, revenue only, no points
+ * promise): one automatic SDK session inside the Mini App shell — first ad
+ * ~15s after the session starts, then every 15 minutes, max 8 per 2 hours
+ * (see src/lib/ads/inapp.ts). No ymid is passed, so its impression
+ * postbacks can never credit points.
+ *
+ * Session start is deferred until (a) Telegram sign-in has settled
+ * (aime:auth / aime:auth-error, with a fallback so a missing auth event
+ * never blocks ads forever) — the first ad must not block login; (b) the
+ * user is not in active play (/app/play*, incl. Tap & Earn) or already on
+ * the rewarded Ad Center; and (c) at least one interval has passed since
+ * the previous session start, so reloading the app cannot farm a fresh
+ * "first ad". Repeated inApp calls are ignored by the SDK, so the session
+ * is started exactly once per page load; once running, its timing is the
+ * SDK's (it cannot be paused mid-game — the 15-minute interval is the
+ * guard there). No-op when the zone is not configured.
  */
 let inAppStarted = false;
+const INAPP_AUTH_FALLBACK_MS = 8_000;
+const INAPP_ROUTE_POLL_MS = 5_000;
+
 export function MonetagInAppInterstitial() {
   useEffect(() => {
     if (inAppStarted || !process.env.NEXT_PUBLIC_MONETAG_ZONE_ID) return;
-    if (sessionStorage.getItem("aime:monetag-inapp")) { inAppStarted = true; return; }
-    inAppStarted = true;
-    sessionStorage.setItem("aime:monetag-inapp", "1");
-    monetagShow()
-      .then((showAd) => showAd({
-        type: "inApp",
-        inAppSettings: { frequency: 2, capping: 0.1, interval: 30, timeout: 5, everyPage: false },
-      }))
-      .catch(() => undefined);
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const startSession = () => {
+      if (cancelled || inAppStarted) return;
+      inAppStarted = true;
+      try { sessionStorage.setItem(INAPP_LAST_START_KEY, String(Date.now())); } catch { /* storage unavailable */ }
+      monetagDiag("info", "starting in-app interstitial session", { ...INAPP_SETTINGS });
+      monetagShow()
+        .then((showAd) => showAd({ type: "inApp", inAppSettings: { ...INAPP_SETTINGS } }))
+        .catch((e) => {
+          monetagDiag("warn", "in-app interstitial session failed", { error: e instanceof Error ? e.message : String(e) });
+        });
+    };
+
+    // Wait until on a safe route and the reload gap has elapsed, then start.
+    const schedule = () => {
+      if (cancelled || inAppStarted) return;
+      let lastStart: number | null = null;
+      try {
+        const raw = sessionStorage.getItem(INAPP_LAST_START_KEY);
+        lastStart = raw === null ? null : Number(raw);
+      } catch { /* storage unavailable */ }
+      const gapDelay = inAppStartDelayMs(lastStart, Date.now());
+      const safe = isInAppSafePath(window.location.pathname);
+      if (safe && gapDelay === 0) { startSession(); return; }
+      timer = setTimeout(schedule, safe ? Math.min(gapDelay, INAPP_ROUTE_POLL_MS) : INAPP_ROUTE_POLL_MS);
+    };
+
+    let authSettled = false;
+    const onAuthSettled = () => {
+      if (authSettled || cancelled) return;
+      authSettled = true;
+      if (timer) clearTimeout(timer);
+      window.removeEventListener("aime:auth", onAuthSettled);
+      window.removeEventListener("aime:auth-error", onAuthSettled);
+      schedule();
+    };
+    window.addEventListener("aime:auth", onAuthSettled);
+    window.addEventListener("aime:auth-error", onAuthSettled);
+    // Fallback: outside Telegram, or if auth already settled before this
+    // mounted, no event will arrive — start anyway after a short delay.
+    timer = setTimeout(onAuthSettled, INAPP_AUTH_FALLBACK_MS);
+
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+      window.removeEventListener("aime:auth", onAuthSettled);
+      window.removeEventListener("aime:auth-error", onAuthSettled);
+    };
   }, []);
   return null;
 }
