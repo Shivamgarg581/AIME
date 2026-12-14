@@ -242,7 +242,7 @@ const INAPP_ROUTE_POLL_MS = 5_000;
 
 export function MonetagInAppInterstitial() {
   useEffect(() => {
-    if (inAppStarted || !process.env.NEXT_PUBLIC_MONETAG_ZONE_ID) return;
+    if (inAppStarted || !process.env.NEXT_PUBLIC_MONETAG_ZONE_ID || process.env.NEXT_PUBLIC_MONETAG_INAPP_ENABLED !== "true") return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -328,23 +328,37 @@ export default function AdReward() {
  *  balance automatically when the verified postback credits. */
 export function PendingAdRewardTracker() {
   useEffect(() => {
-    let ymid: string | null = null;
-    try { ymid = sessionStorage.getItem("aime:pending-ad-ymid"); } catch {}
-    if (!ymid) return;
+    let stopped = false;
+    let busy = false;
+    let current: string | null = null;
     let tries = 0;
-    const timer = setInterval(async () => {
+    const tick = async () => {
+      if (stopped || busy) return;
+      let ymid: string | null = null;
+      try { ymid = sessionStorage.getItem("aime:pending-ad-ymid"); } catch {}
+      if (ymid !== current) { current = ymid; tries = 0; }
+      if (!ymid || tries >= 60) return;
+      busy = true;
       tries++;
-      const r = await fetch(`/api/ads/status?ymid=${encodeURIComponent(ymid!)}`, { cache: "no-store" }).then((x) => x.json()).catch(() => null);
-      if (r?.reward?.status === "verified" && r.reward.amount > 0) {
-        clearInterval(timer);
-        try { sessionStorage.removeItem("aime:pending-ad-ymid"); } catch {}
-        window.dispatchEvent(new CustomEvent("aime:checkin"));
-      } else if (r?.reward?.status === "no_credit" || tries >= 60) {
-        clearInterval(timer);
-        if (r?.reward?.status === "no_credit") { try { sessionStorage.removeItem("aime:pending-ad-ymid"); } catch {} }
-      }
-    }, 5000);
-    return () => clearInterval(timer);
+      try {
+        const response = await fetch(`/api/ads/status?ymid=${encodeURIComponent(ymid)}`, { cache: "no-store" });
+        if (!response.ok || stopped) return;
+        const r = await response.json();
+        if (stopped) return;
+        const verified = r?.reward?.status === "verified" && r.reward.amount > 0;
+        if (verified || r?.reward?.status === "no_credit") {
+          try {
+            if (sessionStorage.getItem("aime:pending-ad-ymid") === ymid)
+              sessionStorage.removeItem("aime:pending-ad-ymid");
+          } catch {}
+          if (verified) window.dispatchEvent(new CustomEvent("aime:checkin"));
+        }
+      } catch { /* transient failure; retry on next tick */ }
+      finally { busy = false; }
+    };
+    void tick();
+    const timer = setInterval(() => { void tick(); }, 5000);
+    return () => { stopped = true; clearInterval(timer); };
   }, []);
   return null;
 }
