@@ -16,13 +16,13 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const s = requireSession(); const db = requireDb();
-    const startOfToday = new Date(); startOfToday.setHours(0, 0, 0, 0);
+    const startOfToday = new Date(); startOfToday.setUTCHours(0, 0, 0, 0);
 
     const [{ data: providerRows, error: providerError }, { data: placements, error: placementError }, { data: todayEvents, error: eventError }, { data: recentRewards, error: ledgerError }] =
       await Promise.all([
         db.from("ad_providers").select("id,slug,name,is_active"),
         db.from("ad_placements").select("*").eq("format", "rewarded").eq("is_active", true),
-        db.from("ad_events").select("id,provider_id,points_awarded,created_at")
+        db.from("ad_events").select("id,provider_id,placement_id,points_awarded,created_at")
           .eq("user_id", s.userId).eq("event_type", "rewarded").gt("points_awarded", 0)
           .gte("created_at", startOfToday.toISOString()).order("created_at", { ascending: false }),
         db.from("points_ledger").select("id,reason,amount_points,status,created_at")
