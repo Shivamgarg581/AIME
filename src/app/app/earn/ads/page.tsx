@@ -17,6 +17,7 @@ export default function AdCenter() {
   const api = useApi<any>("/api/ads/status");
   const [modal, setModal] = useState<null | { provider: any; phase: "loading" | "waiting" | "done" | "error"; message: string; credited?: boolean }>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const baselineRewardsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
 
@@ -35,25 +36,37 @@ export default function AdCenter() {
 
   const openAd = async (provider: any, format: "interstitial" | "popup" = "interstitial") => {
     if (!provider?.available) return;
+    baselineRewardsRef.current = new Set<string>((api.data.recentRewards ?? []).map((r: any) => String(r.id)));
     setModal({ provider, phase: "loading", message: "Loading sponsored ad…" });
     try {
       if (provider.id === "monetag") await launchMonetagRewarded(format);
       else await launchRewardedAd(provider.id);
       setModal({ provider, phase: "waiting", message: "Ad finished. Waiting for provider verification…" });
-      // Poll real status until the verified postback credits (or ~60s).
-      const before = api.data.todayCount;
+      // Check verified ledger activity rather than another provider's total count.
+      // A postback may arrive during the SDK promise; capture history before showing.
+      const beforeIds = baselineRewardsRef.current;
       let tries = 0;
+      let checking = false;
       pollRef.current = setInterval(async () => {
-        tries++;
-        const r = await fetch("/api/ads/status").then((x) => x.json()).catch(() => null);
-        if (r?.ok && r.todayCount > before) {
-          if (pollRef.current) clearInterval(pollRef.current);
-          setModal({ provider, phase: "done", credited: true, message: `Verified! +${fmt(provider.rewardPoints)} PTS credited` });
-          api.reload();
-        } else if (tries >= 12) {
-          if (pollRef.current) clearInterval(pollRef.current);
-          setModal({ provider, phase: "done", message: "Verification pending — points credit after the provider confirms on our server." });
-          api.reload();
+        if (checking) return;
+        checking = true;
+        try {
+          tries++;
+          const r = await fetch("/api/ads/status", { cache: "no-store" }).then((x) => x.json()).catch(() => null);
+          const freshReward = r?.ok && (r.recentRewards ?? []).find((item: any) =>
+            !beforeIds.has(String(item.id)) && Number(item.amount) > 0 && item.status === "verified"
+          );
+          if (freshReward) {
+            if (pollRef.current) clearInterval(pollRef.current);
+            setModal({ provider, phase: "done", credited: true, message: `Verified! +${fmt(freshReward.amount)} PTS credited` });
+            api.reload();
+          } else if (tries >= 12) {
+            if (pollRef.current) clearInterval(pollRef.current);
+            setModal({ provider, phase: "done", credited: false, message: "No verified reward found yet. Please check Ad Rewards history or contact support; an ad display alone is not proof of a paid completion." });
+            api.reload();
+          }
+        } finally {
+          checking = false;
         }
       }, 5000);
     } catch (e) {

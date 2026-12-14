@@ -69,7 +69,8 @@ async function handleMonetagPostback(req: NextRequest) {
   }
 
   const db = requireDb();
-  const { data: user } = await db.from("users").select("id,telegram_id").eq("id", pb.userId).maybeSingle();
+  const { data: user, error: userError } = await db.from("users").select("id,telegram_id").eq("id", pb.userId).maybeSingle();
+  if (userError) { await log("user_lookup_error"); throw userError; }
   if (!user) { await log("unknown_user"); return NextResponse.json({ ok: true, ignored: "unknown_user" }); }
   // When Monetag supplies the Telegram id, it must match the credited user.
   if (pb.telegramId && String(user.telegram_id) !== pb.telegramId) {
@@ -77,9 +78,12 @@ async function handleMonetagPostback(req: NextRequest) {
     return NextResponse.json({ ok: true, ignored: "telegram_mismatch" });
   }
 
-  const { data: providerRow } = await db.from("ad_providers").select("id").eq("slug", "monetag").eq("is_active", true).maybeSingle();
+  const { data: providerRow, error: providerError } = await db.from("ad_providers").select("id").eq("slug", "monetag").eq("is_active", true).maybeSingle();
+  if (providerError) { await log("provider_lookup_error"); throw providerError; }
   if (!providerRow) { await log("provider_not_active"); return jsonError(503, "provider_not_active", "Provider row not active in database (admin must enable it)"); }
-  const { data: placement } = await db.from("ad_placements").select("id").eq("provider_id", providerRow.id).eq("format", "rewarded").eq("is_active", true).limit(1).maybeSingle();
+  const { data: placement, error: placementError } = await db.from("ad_placements").select("id").eq("provider_id", providerRow.id).eq("format", "rewarded").eq("is_active", true).limit(1).maybeSingle();
+  if (placementError) { await log("placement_lookup_error"); throw placementError; }
+  if (!placement) { await log("placement_not_active"); return jsonError(503, "placement_not_active", "Rewarded placement is not active"); }
   const { data, error } = await db.rpc("record_ad_event", {
     p_provider_id: providerRow.id, p_placement_id: placement?.id ?? null, p_user_id: pb.userId,
     p_provider_event_id: pb.ymid, p_event_type: "rewarded",
@@ -90,8 +94,16 @@ async function handleMonetagPostback(req: NextRequest) {
     },
   });
   if (error) { await log(`rpc_error:${error.code ?? "unknown"}`); throw error; }
-  const rpcStatus = (data as { status?: string } | null)?.status;
-  await log(rpcStatus ? `credited:${rpcStatus}` : "credited");
+  const event = data as { points_awarded?: number; metadata?: Record<string, unknown>; ledger_entry_id?: string | null } | null;
+  const pointsAwarded = Number(event?.points_awarded ?? 0);
+  const flags = event?.metadata ?? {};
+  const resultCode = pointsAwarded > 0 && event?.ledger_entry_id
+    ? "credited"
+    : flags.cooldown_applied ? "no_credit:cooldown"
+    : flags.daily_cap_applied ? "no_credit:daily_cap"
+    : flags.placement_inactive ? "no_credit:placement_inactive"
+    : "no_credit:zero_points";
+  await log(resultCode);
   // Revenue tracking: exact estimate already stored in ad_events metadata.
   // Estimates >= 1 cent also get an idempotent pending revenue_transactions
   // row (unique provider_reference); sub-cent estimates aggregate from
