@@ -16,7 +16,6 @@ import { fmt, timeAgo, DesignerState } from "@/components/earn/designer";
 export default function AdCenter() {
   const api = useApi<any>("/api/ads/status");
   const [modal, setModal] = useState<null | { provider: any; phase: "loading" | "waiting" | "done" | "error"; message: string; credited?: boolean }>(null);
-  const busyRef = useRef(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
@@ -35,20 +34,19 @@ export default function AdCenter() {
   const inCooldown = cooldownUntil > Date.now();
 
   const openAd = async (provider: any, format: "interstitial" | "popup" = "interstitial") => {
-    if (!provider?.available || busyRef.current || capReached || inCooldown) return;
-    busyRef.current = true;
+    if (!provider?.available) return;
     setModal({ provider, phase: "loading", message: "Loading sponsored ad…" });
     try {
       if (provider.id === "monetag") await launchMonetagRewarded(format);
       else await launchRewardedAd(provider.id);
       setModal({ provider, phase: "waiting", message: "Ad finished. Waiting for provider verification…" });
       // Poll real status until the verified postback credits (or ~60s).
-      const before = provider.todayCount;
+      const before = api.data.todayCount;
       let tries = 0;
       pollRef.current = setInterval(async () => {
         tries++;
-        const r = await fetch("/api/ads/status", { cache: "no-store", credentials: "include" }).then((x) => x.json()).catch(() => null);
-        if (r?.ok && r.providers?.find((p: any) => p.id === provider.id)?.todayCount > before) {
+        const r = await fetch("/api/ads/status").then((x) => x.json()).catch(() => null);
+        if (r?.ok && r.todayCount > before) {
           if (pollRef.current) clearInterval(pollRef.current);
           setModal({ provider, phase: "done", credited: true, message: `Verified! +${fmt(provider.rewardPoints)} PTS credited` });
           api.reload();
@@ -65,14 +63,13 @@ export default function AdCenter() {
 
   const closeModal = () => {
     if (pollRef.current) clearInterval(pollRef.current);
-    busyRef.current = false;
     setModal(null); api.reload();
   };
 
   const providerMeta = (p: any) => !p?.available
-    ? "Provider currently unavailable"
+    ? "No inventory in your region"
     : `+${fmt(p.rewardPoints)} PTS · ${Math.max(0, p.dailyCap - p.todayCount)} left today`;
-  const watchDisabled = (p: any) => !p?.available || capReached || inCooldown || modal !== null;
+  const watchDisabled = (p: any) => !p?.available || capReached || inCooldown;
 
   return (
     <>
@@ -96,7 +93,7 @@ export default function AdCenter() {
             <span className="font-label text-label-md text-brand-gold tabular-nums">{api.data.todayCount} / {api.data.dailyCap} Daily Slots</span>
           </div>
           <h1 className="font-headline text-headline-md">Watch &amp; Fund the Reserve</h1>
-          <p className="font-body text-body-md text-dark-on-surface-variant">Eligible voluntary ad views may generate revenue. Only verified rewards credit points; only settled revenue funds the community reserve.</p>
+          <p className="font-body text-body-md text-dark-on-surface-variant">Every voluntary ad view generates verified revenue that funds the Season 1 community reward reserve.</p>
           {!api.data.anyAvailable && (
             <p className="font-label text-label-sm text-warning">{api.data.note}</p>
           )}
@@ -108,7 +105,8 @@ export default function AdCenter() {
           )}
         </section>
 
-        {/* Provider 1: Direct Partner Video */}
+        {/* Provider 1: Direct Partner Video (hidden until available) */}
+        {adsgram?.available && (
         <section className="flex flex-col gap-gutter-sm">
           <div className="flex items-center justify-between">
             <h2 className="font-headline text-title-lg">Sponsored Spotlights</h2>
@@ -127,7 +125,7 @@ export default function AdCenter() {
                   <span className="font-label text-label-sm text-dark-on-surface-variant">SPONSORED · ADSGRAM</span>
                   <h3 className="font-title text-title-md">Solana Mobile Ecosystem</h3>
                   <p className="font-label text-label-md text-brand-gold tabular-nums">
-                    {adsgram?.available ? `+${fmt(adsgram.rewardPoints)} PTS · 15s–30s` : "Provider currently unavailable"}
+                    {adsgram?.available ? `+${fmt(adsgram.rewardPoints)} PTS · 15s–30s` : "No inventory in your region"}
                   </p>
                 </div>
               </div>
@@ -138,6 +136,7 @@ export default function AdCenter() {
             </button>
           </article>
         </section>
+        )}
 
         {/* Provider 2 & Unavailable State */}
         <section className="flex flex-col gap-gutter-sm">
@@ -171,6 +170,7 @@ export default function AdCenter() {
             )}
           </article>
 
+          {partner?.available && (
           <article className="rounded-xl bg-dark-surface-container-low border border-dark-outline-variant p-gutter-lg flex items-center justify-between gap-gutter-md">
             <div className="flex items-center gap-gutter-md">
               <div className="w-10 h-10 rounded-lg bg-dark-surface-container-high flex items-center justify-center shrink-0">
@@ -192,6 +192,10 @@ export default function AdCenter() {
               </span>
             )}
           </article>
+          )}
+          {(!adsgram?.available || !partner?.available) && (
+            <p className="font-label text-label-sm text-dark-on-surface-variant px-gutter-xs">More ad partners coming soon.</p>
+          )}
         </section>
 
         {/* Recent Ad History */}
