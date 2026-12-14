@@ -17,6 +17,7 @@ export default function AdCenter() {
   const api = useApi<any>("/api/ads/status");
   const [modal, setModal] = useState<null | { provider: any; phase: "loading" | "waiting" | "done" | "error"; message: string; credited?: boolean }>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const baselineRewardsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
 
@@ -35,6 +36,7 @@ export default function AdCenter() {
 
   const openAd = async (provider: any, format: "interstitial" | "popup" = "interstitial") => {
     if (!provider?.available) return;
+    baselineRewardsRef.current = new Set<string>((api.data.recentRewards ?? []).map((r: any) => String(r.id)));
     setModal({ provider, phase: "loading", message: "Loading sponsored ad…" });
     try {
       if (provider.id === "monetag") await launchMonetagRewarded(format);
@@ -42,7 +44,7 @@ export default function AdCenter() {
       setModal({ provider, phase: "waiting", message: "Ad finished. Waiting for provider verification…" });
       // Check verified ledger activity rather than another provider's total count.
       // A postback may arrive during the SDK promise; capture history before showing.
-      const beforeIds = new Set<string>((api.data.recentRewards ?? []).map((r: any) => String(r.id)));
+      const beforeIds = baselineRewardsRef.current;
       let tries = 0;
       let checking = false;
       pollRef.current = setInterval(async () => {
