@@ -66,8 +66,7 @@ type MonetagShow = (opts?: unknown) => Promise<MonetagResult>;
 /** Per Monetag frontend-callback docs, a resolved promise WITHOUT
  *  reward_event_type means the event was NOT backend-confirmed (resolves
  *  undefined on zones without reward postback / unconfirmed events) — it
- *  must never be shown as "verification pending". Only valued/non_valued
- *  are confirmed outcomes. */
+ *  is not proof of failure or payment. Check the exact server event independently. */
 export function monetagClientOutcome(result: MonetagResult): "valued" | "non_valued" | "unconfirmed" {
   if (result?.reward_event_type === "valued") return "valued";
   if (result?.reward_event_type === "non_valued") return "non_valued";
@@ -187,7 +186,7 @@ async function reportMonetagClientOutcome(body: Record<string, unknown>): Promis
   try { await fetch("/api/ads/client-diagnostic", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); } catch { /* diagnostics only */ }
 }
 
-export async function launchMonetagRewarded(format: "interstitial" | "popup"): Promise<void> {
+export async function launchMonetagRewarded(format: "interstitial" | "popup"): Promise<{ ymid: string; outcome: "valued" | "non_valued" | "unconfirmed" }> {
   const showAd = await monetagShow();
   const me = await fetch("/api/me").then((r) => r.json()).catch(() => null);
   const userId = me?.user?.id;
@@ -216,10 +215,7 @@ export async function launchMonetagRewarded(format: "interstitial" | "popup"): P
   const outcome = monetagClientOutcome(result);
   monetagDiag("info", "ad show promise resolved", { format, outcome, rewardEventType: result?.reward_event_type ?? "missing", eventType: result?.event_type ?? "missing", ymidEchoed: result?.variable2 === ymid });
   void reportMonetagClientOutcome({ outcome, format, ymid, rewardEventType: result?.reward_event_type, eventType: result?.event_type, ymidEchoed: result?.variable2 === ymid });
-  if (outcome === "non_valued")
-    throw new Error("Ad finished but was not counted as valued by Monetag, so no points were credited.");
-  if (outcome === "unconfirmed")
-    throw new Error("Ad finished but Monetag did not confirm the view, so no points were credited. Please try again later.");
+  return { ymid, outcome };
 }
 
 /**
