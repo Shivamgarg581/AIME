@@ -245,6 +245,7 @@ const INAPP_ROUTE_POLL_MS = 5_000;
 
 export function MonetagInAppInterstitial() {
   useEffect(() => {
+    if (inAppStarted || !process.env.NEXT_PUBLIC_MONETAG_ZONE_ID || process.env.NEXT_PUBLIC_MONETAG_INAPP_ENABLED !== "true") return;
     // Temporarily DISABLED by default to isolate rewarded ads and eliminate
     // possible SDK interference between inApp session and rewarded shows.
     // Re-enable only explicitly: NEXT_PUBLIC_MONETAG_INAPP_ENABLED=true
