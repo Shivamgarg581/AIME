@@ -12,7 +12,7 @@ export const env = {
   adsgramRewardBlockId: (process.env.NEXT_PUBLIC_ADSGRAM_REWARD_BLOCK_ID ?? "65492").trim(),
   adsgramInterstitialBlockId: (process.env.NEXT_PUBLIC_ADSGRAM_INTERSTITIAL_BLOCK_ID ?? "int-65493").trim(),
   adsgramTaskBlockId: (process.env.NEXT_PUBLIC_ADSGRAM_TASK_BLOCK_ID ?? "task-65494").trim(),
-  adsgramPostbackSecret: (process.env.ADSGRAM_POSTBACK_SECRET ?? "").trim(),
+  adsgramPostbackSecret: ((process.env.ADSGRAM_POSTBACK_SECRET ?? process.env.ADSGRAM_REWARD_SECRET ?? "")).trim(),
   directSponsorPostbackSecret: process.env.DIRECT_SPONSOR_POSTBACK_SECRET ?? "",
   offerwallPostbackSecret: process.env.OFFERWALL_POSTBACK_SECRET ?? "",
   /** Dev-only simulated ad reward. MUST stay false in production. */
