@@ -85,3 +85,6 @@ AdsGram live
 AdsGram deploy retry
 
 Monetag second provider live
+
+
+Monetag sole provider live
