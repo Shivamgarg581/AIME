@@ -81,3 +81,5 @@ SDK fix deploy
 Launch batch
 
 AdsGram live
+
+AdsGram deploy retry
