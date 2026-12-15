@@ -2,12 +2,12 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useApi } from "@/components/ui";
-import { launchAdsgramRewarded, AdsgramTask } from "@/components/AdReward";
+import { launchRewardedWithFallback, AdsgramTask } from "@/components/AdReward";
 import { fmt, timeAgo, DesignerState } from "@/components/earn/designer";
 
 /**
- * Designer Rewarded Ad Center applied exactly, AdsGram only.
- * Points credit ONLY via the verified server Reward-URL callback
+ * Designer Rewarded Ad Center applied exactly. AdsGram first, Monetag
+ * fallback on no-fill. Points credit ONLY via verified server callbacks
  * matched to a pending intent; never simulated.
  */
 export default function AdCenter() {
@@ -16,23 +16,25 @@ export default function AdCenter() {
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current); }, []);
 
-  if (api.loading) return <DesignerState title="Rewarded Ad Center" message="Loading AdsGram…" />;
+  if (api.loading) return <DesignerState title="Rewarded Ad Center" message="Loading ads…" />;
   if (api.error) return <DesignerState title="Rewarded Ad Center" message={api.error} />;
 
   const adsgram = (api.data.providers ?? []).find((p: any) => p.id === "adsgram");
+  const monetag = (api.data.providers ?? []).find((p: any) => p.id === "monetag");
+  const anyProvider = adsgram?.available ? adsgram : monetag;
   const recent: any[] = api.data.recentRewards ?? [];
   const mission: any[] = api.data.mission ?? [];
   const capReached = api.data.remainingToday <= 0;
   const cooldownUntil = api.data.nextAvailableAt ? new Date(api.data.nextAvailableAt).getTime() : 0;
   const inCooldown = cooldownUntil > Date.now();
-  const watchDisabled = !adsgram?.available || capReached || inCooldown;
+  const watchDisabled = !(adsgram?.available || monetag?.available) || capReached || inCooldown;
 
   const openAd = async (placementKey = "watch_earn") => {
     if (watchDisabled) return;
     setModal({ phase: "loading", message: "Loading sponsored ad…" });
     try {
-      const attempt = await launchAdsgramRewarded(placementKey);
-      setModal({ phase: "waiting", message: "Ad finished. Waiting for AdsGram verification…" });
+      const attempt = await launchRewardedWithFallback(placementKey);
+      setModal({ phase: "waiting", message: `Ad finished. Waiting for ${attempt.provider} verification…` });
       let tries = 0;
       pollRef.current = setInterval(async () => {
         tries++;
@@ -50,7 +52,7 @@ export default function AdCenter() {
           api.reload();
         } else if (tries >= 24) {
           if (pollRef.current) clearInterval(pollRef.current);
-          setModal({ phase: "done", credited: false, message: "No verified reward received yet. If AdsGram confirms later, points will appear in your history." });
+          setModal({ phase: "done", credited: false, message: "No verified reward received yet. If the ad provider confirms later, points will appear in your history." });
           api.reload();
         }
       }, 5000);
@@ -96,8 +98,8 @@ export default function AdCenter() {
       <section className="flex flex-col gap-gutter-sm">
         <div className="flex items-center justify-between">
           <h2 className="font-headline text-title-lg">Sponsored Spotlights</h2>
-          <span className={`font-label text-label-md ${adsgram?.available ? "text-success" : "text-dark-on-surface-variant"}`}>
-            {adsgram?.available ? "Available" : "Unavailable"}
+          <span className={`font-label text-label-md ${anyProvider?.available ? "text-success" : "text-dark-on-surface-variant"}`}>
+            {anyProvider?.available ? "Available" : "Unavailable"}
           </span>
         </div>
         <article className="rounded-xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
@@ -106,16 +108,16 @@ export default function AdCenter() {
               <span className="material-symbols-outlined text-brand-lime text-[22px]">smart_display</span>
             </div>
             <div>
-              <span className="font-label text-label-sm text-dark-on-surface-variant">SPONSORED · ADSGRAM</span>
+              <span className="font-label text-label-sm text-dark-on-surface-variant">SPONSORED · ADSGRAM + MONETAG</span>
               <h3 className="font-title text-title-md">Watch &amp; Earn</h3>
               <p className="font-label text-label-md text-brand-gold tabular-nums">
-                {adsgram?.available ? `+${fmt(adsgram.rewardPoints)} PTS · ${Math.max(0, adsgram.dailyCap - adsgram.todayCount)} left today` : "Ads coming soon"}
+                {anyProvider?.available ? `+${fmt(anyProvider.rewardPoints)} PTS · ${Math.max(0, anyProvider.dailyCap - anyProvider.todayCount)} left today` : "Ads coming soon"}
               </p>
             </div>
           </div>
           <button type="button" disabled={watchDisabled} onClick={() => openAd("watch_earn")}
             className={`w-full py-gutter-md rounded-full bg-dark-secondary-container text-dark-on-secondary-container ${watchDisabled ? "opacity-40" : ""}`}>
-            <span className="font-label text-label-lg">{adsgram?.available ? "Watch Advertisement" : "Unavailable"}</span>
+            <span className="font-label text-label-lg">{anyProvider?.available ? "Watch Advertisement" : "Unavailable"}</span>
           </button>
           <div className="grid grid-cols-2 gap-gutter-sm">
             <button type="button" disabled={watchDisabled} onClick={() => openAd("tap_energy_refill")}
@@ -149,7 +151,7 @@ export default function AdCenter() {
               <div>
                 <span className="font-title text-title-md block">No ad rewards yet</span>
                 <span className="font-label text-label-sm text-dark-on-surface-variant">
-                  {api.data.anyAvailable ? "Watch a rewarded ad to earn your first ad points." : "Rewards appear here once AdsGram is live and verified."}
+                  {api.data.anyAvailable ? "Watch a rewarded ad to earn your first ad points." : "Rewards appear here once ads are live and verified."}
                 </span>
               </div>
               <span className="font-label text-label-lg text-brand-gold tabular-nums">+0 PTS</span>

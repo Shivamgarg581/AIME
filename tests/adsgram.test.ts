@@ -59,8 +59,8 @@ describe("interstitial frequency + intent expiry", () => {
   });
 });
 
-describe("Monetag fully removed from active code", () => {
-  it("no monetag references in src except historical revenue enum", () => {
+describe("AdsGram + Monetag dual provider", () => {
+  it("both providers present in active code", () => {
     const hits: string[] = [];
     const walk = (dir: string) => {
       for (const f of readdirSync(dir)) {
@@ -70,7 +70,8 @@ describe("Monetag fully removed from active code", () => {
       }
     };
     walk("src");
-    expect(hits).toEqual(["src/app/api/admin/revenue/route.ts"]);
+    expect(hits).toContain("src/lib/ads/monetag.ts");
+    expect(hits).toContain("src/components/AdReward.tsx");
   });
   it("callback route consumes pending intent atomically", () => {
     const src = readFileSync("src/app/api/ads/postback/[provider]/route.ts", "utf8");

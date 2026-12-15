@@ -24,11 +24,9 @@ export async function GET(req: NextRequest) {
     if (intentId !== null) {
       if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(intentId))
         return NextResponse.json({ ok: false }, { status: 400 });
-      const { data: provider } = await db.from("ad_providers").select("id").eq("slug", "adsgram").maybeSingle();
-      if (!provider) return NextResponse.json({ ok: true, reward: null, balance });
       const { data: event } = await db.from("ad_events").select("points_awarded,ledger_entry_id")
-        .eq("provider_id", provider.id).eq("user_id", s.userId)
-        .eq("provider_event_id", `adsgram:${intentId}`).maybeSingle();
+        .eq("user_id", s.userId)
+        .in("provider_event_id", [`adsgram:${intentId}`, `monetag:${intentId}`]).maybeSingle();
       if (!event) return NextResponse.json({ ok: true, reward: null, balance });
       if (!event.ledger_entry_id) return NextResponse.json({ ok: true, reward: { status: "no_credit", amount: 0 }, balance });
       const { data: ledger } = await db.from("points_ledger").select("status,amount_points")
@@ -99,7 +97,7 @@ export async function GET(req: NextRequest) {
       mission: missionProgress(todayCount),
       note: live.length
         ? "Points credit only after the ad provider verifies completion on our server (cooldown + daily cap apply)."
-        : "AdsGram ads are not available yet (block moderation/configuration pending), so no ad rewards are simulated. Verified completions will credit points here once live.",
+        : "Ads are not available yet (provider moderation/configuration pending), so no ad rewards are simulated. Verified completions will credit points here once live.",
     });
   } catch (e) { return handleAuthError(e); }
 }

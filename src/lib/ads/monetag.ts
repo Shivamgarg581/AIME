@@ -1,120 +1,89 @@
-import crypto from "node:crypto";
-
 /**
- * Monetag Telegram Mini App rewarded ads — official scheme
- * (https://docs.monetag.com/docs/postbacks/ and .../postbacks/macroses/).
+ * Monetag (second ad provider, zone 12495556) — rewarded interstitial,
+ * rewarded popup and in-app interstitial via //libtl.com/sdk.js
+ * (data-zone=12495556, data-sdk=show_12495556).
  *
- * - SDK: <script src="//libtl.com/sdk.js" data-zone="<zone>"
- *   data-sdk="show_<zone>"> in <head>; call show_<zone>({ ymid, requestVar }).
- *   Preload with show_<zone>({ type: "preload", ymid, requestVar }) using the
- *   SAME ymid as the show call.
- * - ymid must be unique per ad show and contain only letters, digits, `-`,
- *   `_`, `.` (Monetag inserts it into the postback URL unencoded). We encode
- *   `<userUuid>.<eventUuid>` so the postback can be attributed server-side.
- * - Postback: Monetag sends a GET to the URL configured in its dashboard with
- *   macros replaced: {ymid} {event_type} {reward_event_type} {zone_id}
- *   {sub_zone_id} {request_var} {telegram_id} {estimated_price}.
- *   reward_event_type is `valued` (paid) or `non_valued` (unpaid); only
- *   `valued` events may be rewarded. Impression + click of one show and
- *   retries repeat the same ymid — grant one reward per ymid (the
- *   record_ad_event RPC enforces this via unique provider_event_id).
- * - Monetag does NOT HMAC-sign postbacks. Per its docs, authentication is a
- *   secret parameter embedded in the postback URL (stored only in Monetag's
- *   dashboard, never sent to the app); requests without it are rejected.
+ * Client calls (per Monetag docs):
+ *   show_12495556({ ymid, requestVar })  — rewarded interstitial
+ *   show_12495556('pop')                 — rewarded popup
+ *   show_12495556({ type: 'inApp', inAppSettings: {...} }) — in-app
+ *
+ * Points credit ONLY from the server postback
+ * (GET /api/ads/postback/monetag) when ALL hold:
+ *   1. reward_event_type === 'valued' (non-valued never credits),
+ *   2. the postback carries our secret (MONETAG_POSTBACK_SECRET, set in
+ *      the Monetag dashboard postback URL + server env only), and
+ *   3. ymid = <userUuid>.<intentId> matches a pending ad intent created
+ *      by our authenticated client immediately before showing the ad,
+ *      atomically consumed (replay finds no pending intent, credits 0).
+ * Client promise resolution alone never credits.
  */
+export const MONETAG_ZONE_ID = "12495556";
+export const MONETAG_SDK_URL = "//libtl.com/sdk.js";
+export const MONETAG_SDK_NAME = `show_${MONETAG_ZONE_ID}`;
+
+/** Exact in-app interstitial settings directed by the owner. */
+export const MONETAG_INAPP_SETTINGS = {
+  frequency: 2,
+  capping: 0.1,
+  interval: 30,
+  timeout: 5,
+  everyPage: false,
+} as const;
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Build the per-show ymid: `<userUuid>.<eventUuid>` (Monetag-safe chars). */
-export function buildMonetagYmid(userId: string, eventId: string): string {
-  return `${userId}.${eventId}`;
+export function buildYmid(userUuid: string, intentId: string): string {
+  return `${userUuid}.${intentId}`;
 }
 
-/** Parse a ymid back into user/event ids; null when malformed. */
-export function parseMonetagYmid(ymid: string): { userId: string; eventId: string } | null {
-  const parts = (ymid ?? "").split(".");
-  if (parts.length !== 2) return null;
-  const [userId, eventId] = parts;
-  if (!UUID_RE.test(userId) || !UUID_RE.test(eventId)) return null;
-  return { userId, eventId };
-}
-
-/** Constant-time check of the secret token from the postback URL. */
-export function verifyMonetagSecret(provided: string | null | undefined, expected: string): boolean {
-  const p = (provided ?? "").trim();
-  const e = (expected ?? "").trim();
-  if (!p || !e) return false;
-  const a = Buffer.from(p);
-  const b = Buffer.from(e);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
-
-export interface MonetagPostback {
-  secret: string;
+export interface MonetagCallback {
   ymid: string;
-  userId: string | null;
-  eventId: string | null;
-  eventType: string;
+  userUuid: string;
+  intentId: string;
   rewardEventType: string;
   zoneId: string;
-  subZoneId: string;
-  requestVar: string;
-  telegramId: string;
-  /** Estimated USD earnings for this event (0 for non_valued). */
-  estimatedPriceUsd: number;
-  /** True only for paid events that may credit points. */
-  creditable: boolean;
+  secret: string;
 }
 
-/** Parse Monetag postback query params (macro values already substituted). */
-export function parseMonetagPostback(params: URLSearchParams): MonetagPostback {
-  const ymid = params.get("ymid") ?? "";
-  const parsed = parseMonetagYmid(ymid);
-  const rewardEventType = params.get("reward_event_type") ?? "";
-  const eventType = params.get("event_type") ?? "";
-  const price = Number(params.get("estimated_price") ?? "0");
+export function parseMonetagCallback(params: URLSearchParams): MonetagCallback {
+  const ymid = (params.get("ymid") ?? "").trim();
+  const dot = ymid.indexOf(".");
   return {
-    secret: params.get("secret") ?? "",
     ymid,
-    userId: parsed?.userId ?? null,
-    eventId: parsed?.eventId ?? null,
-    eventType,
-    rewardEventType,
-    zoneId: params.get("zone_id") ?? "",
-    subZoneId: params.get("sub_zone_id") ?? "",
-    requestVar: params.get("request_var") ?? "",
-    telegramId: params.get("telegram_id") ?? "",
-    estimatedPriceUsd: Number.isFinite(price) && price > 0 ? price : 0,
-    // Credit only paid events. Impression or click may arrive first; both
-    // carry the same ymid and the RPC credits at most once per ymid.
-    // In-App Interstitial is non-rewarded (revenue only): its postbacks
-    // (request_var carries the inApp marker, no ymid sent by our client)
-    // must never credit points.
-    // Tolerate a missing event_type macro in the dashboard URL: docs say
-    // grant once per ymid when valued; a present-but-unknown type still blocks.
-    creditable: rewardEventType === "valued" && (eventType === "impression" || eventType === "click" || eventType === "") && parsed !== null
-      && !/in_?app/i.test(params.get("request_var") ?? ""),
+    userUuid: dot > 0 ? ymid.slice(0, dot) : "",
+    intentId: dot > 0 ? ymid.slice(dot + 1) : "",
+    rewardEventType: (params.get("reward_event_type") ?? params.get("event_type") ?? "").trim(),
+    zoneId: (params.get("zone_id") ?? params.get("zoneId") ?? "").trim(),
+    secret: (params.get("secret") ?? "").trim(),
   };
 }
 
-export type MonetagPostbackDecision =
-  | { action: "reject"; reason: "bad_secret"; points: 0 }
-  | { action: "ignore"; reason: string; points: 0 }
-  | { action: "credit"; reason: "valued"; points: 15 };
+export type MonetagDecision =
+  | { action: "credit"; userUuid: string; intentId: string }
+  | { action: "reject"; reason: "not_configured" | "bad_secret" }
+  | { action: "ignore"; reason: "non_valued" | "invalid_ymid" | "wrong_zone" };
 
-/**
- * Single decision point for the reward pipeline, used by the postback route
- * and integration tests: bad secret rejects, zone mismatch / non-valued /
- * malformed / in-app ignore with 0, genuine valued credits exactly 15 PTS
- * (placement points are enforced again by record_ad_event in DB).
- * Duplicate ymids are deduped by the RPC unique provider_event_id.
- */
-export function decideMonetagPostback(
-  pb: MonetagPostback,
-  opts: { expectedSecret: string; expectedZoneId?: string },
-): MonetagPostbackDecision {
-  if (!verifyMonetagSecret(pb.secret, opts.expectedSecret)) return { action: "reject", reason: "bad_secret", points: 0 };
-  if (opts.expectedZoneId && pb.zoneId && pb.zoneId !== opts.expectedZoneId) return { action: "ignore", reason: "zone_mismatch", points: 0 };
-  if (!pb.creditable || !pb.userId) return { action: "ignore", reason: pb.rewardEventType === "non_valued" ? "non_valued" : (pb.rewardEventType || "malformed"), points: 0 };
-  return { action: "credit", reason: "valued", points: 15 };
+function secretMatches(given: string, expected: string): boolean {
+  let diff = given.length ^ expected.length;
+  for (let i = 0; i < Math.max(given.length, expected.length); i++)
+    diff |= (given.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
+  return Boolean(given) && diff === 0;
+}
+
+export function decideMonetagCallback(
+  cb: MonetagCallback,
+  cfg: { expectedSecret: string; zoneId?: string },
+): MonetagDecision {
+  if (!cfg.expectedSecret) return { action: "reject", reason: "not_configured" };
+  if (!secretMatches(cb.secret, cfg.expectedSecret.trim()))
+    return { action: "reject", reason: "bad_secret" };
+  if (cb.zoneId && cfg.zoneId && cb.zoneId !== cfg.zoneId)
+    return { action: "ignore", reason: "wrong_zone" };
+  // Only a backend-confirmed valued event may credit.
+  if (cb.rewardEventType !== "valued")
+    return { action: "ignore", reason: "non_valued" };
+  if (!UUID_RE.test(cb.userUuid) || !UUID_RE.test(cb.intentId))
+    return { action: "ignore", reason: "invalid_ymid" };
+  return { action: "credit", userUuid: cb.userUuid, intentId: cb.intentId };
 }

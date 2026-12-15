@@ -1,103 +1,62 @@
-import { describe, expect, it } from "vitest";
+import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import {
-  buildMonetagYmid,
-  parseMonetagYmid,
-  parseMonetagPostback,
-  verifyMonetagSecret,
-} from "../src/lib/ads/monetag";
+  MONETAG_ZONE_ID, MONETAG_INAPP_SETTINGS, buildYmid,
+  parseMonetagCallback, decideMonetagCallback,
+} from "@/lib/ads/monetag";
 
-const USER = "11111111-2222-4333-8444-555555555555";
-const EVENT = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
+const USER = "11111111-2222-3333-4444-555555555555";
+const INTENT = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+const cfg = { expectedSecret: "s3cret-value", zoneId: MONETAG_ZONE_ID };
+const cb = (q: string) => parseMonetagCallback(new URLSearchParams(q));
+const good = `ymid=${buildYmid(USER, INTENT)}&reward_event_type=valued&zone_id=12495556&secret=s3cret-value`;
 
-describe("monetag ymid", () => {
-  it("round-trips user and event ids with Monetag-safe characters only", () => {
-    const ymid = buildMonetagYmid(USER, EVENT);
-    expect(ymid).toMatch(/^[A-Za-z0-9._-]+$/);
-    expect(parseMonetagYmid(ymid)).toEqual({ userId: USER, eventId: EVENT });
+describe("Monetag zone 12495556 callback decision", () => {
+  it("credits only valued + exact secret + uuid.intent ymid", () => {
+    expect(decideMonetagCallback(cb(good), cfg))
+      .toEqual({ action: "credit", userUuid: USER, intentId: INTENT });
   });
-  it("rejects malformed ymids", () => {
-    expect(parseMonetagYmid("")).toBeNull();
-    expect(parseMonetagYmid(USER)).toBeNull();
-    expect(parseMonetagYmid("user123_ad_5")).toBeNull();
-    expect(parseMonetagYmid(`${USER}.${EVENT}.extra`)).toBeNull();
-    expect(parseMonetagYmid(`${USER}.not-a-uuid`)).toBeNull();
+  it("never credits non-valued events", () => {
+    for (const type of ["non_valued", "", "click"]) {
+      const q = good.replace("valued", type);
+      expect(decideMonetagCallback(cb(q), cfg)).toEqual({ action: "ignore", reason: "non_valued" });
+    }
+  });
+  it("rejects bad/missing secret and disabled config", () => {
+    expect(decideMonetagCallback(cb(good.replace("s3cret-value", "wrong")), cfg).action).toBe("reject");
+    expect(decideMonetagCallback(cb(good.replace("&secret=s3cret-value", "")), cfg).action).toBe("reject");
+    expect(decideMonetagCallback(cb(good), { expectedSecret: "" }))
+      .toEqual({ action: "reject", reason: "not_configured" });
+  });
+  it("ignores invalid ymid and wrong zone", () => {
+    expect(decideMonetagCallback(cb(good.replace(buildYmid(USER, INTENT), "abc")), cfg))
+      .toEqual({ action: "ignore", reason: "invalid_ymid" });
+    expect(decideMonetagCallback(cb(good.replace("12495556", "999")), cfg))
+      .toEqual({ action: "ignore", reason: "wrong_zone" });
+  });
+  it("in-app settings are exactly as directed", () => {
+    expect(MONETAG_INAPP_SETTINGS)
+      .toEqual({ frequency: 2, capping: 0.1, interval: 30, timeout: 5, everyPage: false });
   });
 });
 
-describe("monetag secret", () => {
-  it("accepts only the exact secret", () => {
-    expect(verifyMonetagSecret("s3cret-token", "s3cret-token")).toBe(true);
-    expect(verifyMonetagSecret("wrong-token!", "s3cret-token")).toBe(false);
-    expect(verifyMonetagSecret("", "s3cret-token")).toBe(false);
-    expect(verifyMonetagSecret(null, "s3cret-token")).toBe(false);
-    expect(verifyMonetagSecret("s3cret-token", "")).toBe(false);
+describe("Monetag integration wiring (source guards)", () => {
+  it("SDK in head with zone + data-sdk, AdsGram kept", () => {
+    const layout = readFileSync("src/app/layout.tsx", "utf8");
+    expect(layout).toContain('<script src="//libtl.com/sdk.js" data-zone="12495556" data-sdk="show_12495556" />');
+    expect(layout).toContain("sad.adsgram.ai");
   });
-});
-
-function params(over: Record<string, string> = {}): URLSearchParams {
-  return new URLSearchParams({
-    secret: "s3cret-token",
-    ymid: buildMonetagYmid(USER, EVENT),
-    event_type: "impression",
-    reward_event_type: "valued",
-    zone_id: "12477738",
-    sub_zone_id: "12477738",
-    request_var: "rewarded_ad_center",
-    telegram_id: "8826493785",
-    estimated_price: "0.0037000",
-    ...over,
+  it("client: AdsGram first, Monetag interstitial/popup/in-app exact calls", () => {
+    const src = readFileSync("src/components/AdReward.tsx", "utf8");
+    expect(src).toContain("launchRewardedWithFallback");
+    expect(src).toContain("buildYmid(intent.userId, intent.intentId)");
+    expect(src).toContain('show("pop")');
+    expect(src).toContain('show({ type: "inApp", inAppSettings: { ...MONETAG_INAPP_SETTINGS } })');
   });
-}
-
-describe("monetag postback parsing", () => {
-  it("parses a valued impression as creditable", () => {
-    const pb = parseMonetagPostback(params());
-    expect(pb.creditable).toBe(true);
-    expect(pb.userId).toBe(USER);
-    expect(pb.eventId).toBe(EVENT);
-    expect(pb.zoneId).toBe("12477738");
-    expect(pb.telegramId).toBe("8826493785");
-    expect(pb.estimatedPriceUsd).toBeCloseTo(0.0037);
-  });
-  it("never credits non_valued events", () => {
-    const pb = parseMonetagPostback(params({ reward_event_type: "non_valued", estimated_price: "0.0000000" }));
-    expect(pb.creditable).toBe(false);
-    expect(pb.estimatedPriceUsd).toBe(0);
-  });
-  it("valued click is creditable (same ymid, RPC dedupes)", () => {
-    expect(parseMonetagPostback(params({ event_type: "click" })).creditable).toBe(true);
-  });
-  it("rejects unknown event types and malformed ymid", () => {
-    expect(parseMonetagPostback(params({ event_type: "view" })).creditable).toBe(false);
-    const pb = parseMonetagPostback(params({ ymid: "garbage" }));
-    expect(pb.creditable).toBe(false);
-    expect(pb.userId).toBeNull();
-  });
-  it("tolerates missing telegram_id and bad price", () => {
-    const pb = parseMonetagPostback(params({ telegram_id: "", estimated_price: "abc" }));
-    expect(pb.telegramId).toBe("");
-    expect(pb.estimatedPriceUsd).toBe(0);
-    expect(pb.creditable).toBe(true);
-  });
-});
-
-describe("monetag formats", () => {
-  it("credits valued rewarded-popup postbacks (request_var rewarded_popup)", () => {
-    const pb = parseMonetagPostback(params({ request_var: "12477738_rewarded_popup" }));
-    expect(pb.creditable).toBe(true);
-  });
-  it("never credits in-app interstitial postbacks (non-rewarded)", () => {
-    expect(parseMonetagPostback(params({ request_var: "inApp" })).creditable).toBe(false);
-    expect(parseMonetagPostback(params({ ymid: "", request_var: "" })).creditable).toBe(false);
-  });
-});
-
-describe("monetag postback tolerance", () => {
-  it("valued with missing event_type macro still credits; unknown type blocks", () => {
-    expect(parseMonetagPostback(params({ event_type: "" })).creditable).toBe(true);
-    expect(parseMonetagPostback(params({ event_type: "view" })).creditable).toBe(false);
-  });
-  it("secret compare trims whitespace", () => {
-    expect(verifyMonetagSecret(" s3cret-token ", "s3cret-token")).toBe(true);
+  it("postback consumes pending intent atomically, valued only", () => {
+    const src = readFileSync("src/app/api/ads/postback/[provider]/route.ts", "utf8");
+    expect(src).toContain("handleMonetagCallback");
+    expect(src).toContain('eq("id", decision.intentId).eq("user_id", decision.userUuid).eq("status", "pending")');
+    expect(src).toContain("monetag:${decision.intentId}");
   });
 });

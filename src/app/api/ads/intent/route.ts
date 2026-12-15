@@ -9,12 +9,14 @@ export const dynamic = "force-dynamic";
 const schema = z.object({
   placementKey: z.enum(DAILY_AD_OPPORTUNITIES.map((o) => o.key) as [string, ...string[]]),
   format: z.enum(["reward", "task"]),
+  provider: z.enum(["adsgram", "monetag"]).default("adsgram"),
 });
 
 /**
- * Create a pending ad intent immediately before showing an AdsGram ad.
- * The AdsGram Reward-URL callback (GET userid only) credits only by
+ * Create a pending ad intent immediately before showing an ad
+ * (AdsGram primary, Monetag second). Provider callbacks credit only by
  * consuming one pending intent, which prevents replay/duplicate credit.
+ * Returns userId so the Monetag client can build ymid=<userUuid>.<intentId>.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -23,7 +25,7 @@ export async function POST(req: NextRequest) {
       return jsonError(429, "rate_limited", "Too many ad attempts. Please wait a minute.");
     const body = schema.parse(await req.json());
     const db = requireDb();
-    const { data: provider } = await db.from("ad_providers").select("id,is_active").eq("slug", "adsgram").maybeSingle();
+    const { data: provider } = await db.from("ad_providers").select("id,is_active").eq("slug", body.provider).maybeSingle();
     if (!provider?.is_active) return jsonError(503, "ads_unavailable", "Ads are unavailable right now.");
     const { data: placement } = await db.from("ad_placements").select("id,daily_cap,cooldown_seconds")
       .eq("provider_id", provider.id).eq("format", "rewarded").eq("is_active", true).limit(1).maybeSingle();
@@ -48,6 +50,6 @@ export async function POST(req: NextRequest) {
       .insert({ user_id: s.userId, placement_key: body.placementKey, format: body.format })
       .select("id,expires_at").single();
     if (error) throw error;
-    return NextResponse.json({ ok: true, intentId: data.id, expiresAt: data.expires_at });
+    return NextResponse.json({ ok: true, intentId: data.id, expiresAt: data.expires_at, userId: s.userId, provider: body.provider });
   } catch (e) { return handleAuthError(e); }
 }

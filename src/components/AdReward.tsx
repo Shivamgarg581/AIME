@@ -2,18 +2,20 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { interstitialAllowed } from "@/lib/ads/adsgram";
+import { MONETAG_INAPP_SETTINGS, buildYmid } from "@/lib/ads/monetag";
 
 /**
- * Centralized AIME AdEngine — AdsGram only (official SDK:
- * https://docs.adsgram.ai/publisher/llms). Reward/Interstitial via
- * window.Adsgram.init({blockId}).show(); Task via <adsgram-task>.
- * Points credit ONLY from the verified server Reward-URL callback
- * matched to a pending intent; client callbacks never credit.
- * Graceful unavailable state when block IDs are not configured.
+ * Centralized AIME AdEngine — AdsGram primary (official SDK:
+ * https://docs.adsgram.ai/publisher/llms), Monetag second (zone
+ * 12495556, //libtl.com/sdk.js) tried when AdsGram has no fill.
+ * Points credit ONLY from verified server callbacks (AdsGram Reward
+ * URL / Monetag valued postback) matched to a pending intent; client
+ * callbacks never credit. Graceful unavailable state when unconfigured.
  */
 declare global {
   interface Window {
     Adsgram?: { init: (o: { blockId: string; debug?: boolean }) => { show: () => Promise<unknown>; destroy?: () => void } };
+    show_12495556?: (arg?: unknown) => Promise<unknown>;
   }
 }
 const REWARD_BLOCK = process.env.NEXT_PUBLIC_ADSGRAM_REWARD_BLOCK_ID ?? "65492";
@@ -46,6 +48,86 @@ async function controller(blockId: string) {
 let adShowing = false; // never two ads at once
 
 export interface RewardAttempt { intentId: string }
+
+
+async function createIntent(placementKey: string, provider: "adsgram" | "monetag", format = "reward") {
+  const r = await fetch("/api/ads/intent", {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ placementKey, format, provider }),
+  }).then((x) => x.json()).catch(() => null);
+  if (!r?.ok || !r.intentId) throw new Error(r?.message ?? "Ads are unavailable right now.");
+  return r as { intentId: string; userId: string };
+}
+function trackIntent(intentId: string) {
+  try {
+    sessionStorage.setItem("aime:pending-ad-intent", intentId);
+    window.dispatchEvent(new CustomEvent("aime:pending-ad"));
+  } catch { /* tracker rescan covers it */ }
+}
+async function monetagShow(): Promise<NonNullable<Window["show_12495556"]>> {
+  for (let i = 0; i < 50 && !window.show_12495556; i++)
+    await new Promise((res) => setTimeout(res, 200));
+  if (!window.show_12495556) throw new Error("Monetag SDK unavailable right now.");
+  return window.show_12495556;
+}
+
+/** Monetag rewarded interstitial: intent first, ymid=<userUuid>.<intentId>. */
+export async function launchMonetagRewarded(placementKey = "watch_earn"): Promise<RewardAttempt> {
+  if (adShowing) throw new Error("An ad is already showing.");
+  const intent = await createIntent(placementKey, "monetag");
+  adShowing = true;
+  try {
+    const show = await monetagShow();
+    await show({ ymid: buildYmid(intent.userId, intent.intentId), requestVar: placementKey });
+  } finally { adShowing = false; }
+  trackIntent(intent.intentId);
+  return { intentId: intent.intentId };
+}
+
+/** Monetag rewarded popup: show_12495556('pop'); credit only via postback. */
+export async function launchMonetagPopup(placementKey = "watch_earn"): Promise<RewardAttempt> {
+  if (adShowing) throw new Error("An ad is already showing.");
+  const intent = await createIntent(placementKey, "monetag");
+  adShowing = true;
+  try {
+    const show = await monetagShow();
+    await show("pop");
+  } finally { adShowing = false; }
+  trackIntent(intent.intentId);
+  return { intentId: intent.intentId };
+}
+
+/**
+ * Watch & Earn flow: AdsGram first; on no-fill/error fall back to
+ * Monetag rewarded interstitial, then Monetag rewarded popup.
+ */
+export async function launchRewardedWithFallback(placementKey = "watch_earn"): Promise<RewardAttempt & { provider: string }> {
+  try {
+    return { ...(await launchAdsgramRewarded(placementKey)), provider: "AdsGram" };
+  } catch (adsgramError) {
+    // Intent/cap/cooldown errors are not no-fill; only fall back when the
+    // ad itself could not be shown.
+    const msg = adsgramError instanceof Error ? adsgramError.message : "";
+    if (/limit|cooldown|wait|finish the current|already showing/i.test(msg)) throw adsgramError;
+    try {
+      return { ...(await launchMonetagRewarded(placementKey)), provider: "Monetag" };
+    } catch {
+      return { ...(await launchMonetagPopup(placementKey)), provider: "Monetag" };
+    }
+  }
+}
+
+/** Monetag in-app interstitial with the owner's exact settings. */
+export function MonetagInApp() {
+  useEffect(() => {
+    let cancelled = false;
+    monetagShow()
+      .then((show) => { if (!cancelled) return show({ type: "inApp", inAppSettings: { ...MONETAG_INAPP_SETTINGS } }); })
+      .catch(() => { /* no fill / SDK blocked: continue normally */ });
+    return () => { cancelled = true; };
+  }, []);
+  return null;
+}
 
 /** Create pending intent, show rewarded ad, return intent for polling. */
 export async function launchAdsgramRewarded(placementKey = "watch_earn"): Promise<RewardAttempt> {
