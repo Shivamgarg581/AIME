@@ -83,3 +83,5 @@ Launch batch
 AdsGram live
 
 AdsGram deploy retry
+
+Monetag second provider live
