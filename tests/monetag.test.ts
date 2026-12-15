@@ -51,7 +51,7 @@ describe("Monetag integration wiring (source guards)", () => {
     const src = readFileSync("src/components/AdReward.tsx", "utf8");
     expect(src).toContain("launchRewardedWithFallback");
     expect(src).toContain("buildYmid(intent.userId, intent.intentId)");
-    expect(src).toContain('show("pop")');
+    expect(src).toContain('type: "pop"');
     expect(src).toContain('show({ type: "inApp", inAppSettings: { ...MONETAG_INAPP_SETTINGS } })');
     expect(src).not.toMatch(/adsgram/i);
   });

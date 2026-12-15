@@ -5,7 +5,7 @@
  *
  * Client calls (per Monetag docs):
  *   show_12477738({ ymid, requestVar })  — rewarded interstitial
- *   show_12477738('pop')                 — rewarded popup
+ *   show_12477738({type:'pop',ymid})     — rewarded popup
  *   show_12477738({ type: 'inApp', inAppSettings: {...} }) — in-app
  *
  * Points credit ONLY from the server postback
@@ -53,7 +53,7 @@ export function parseMonetagCallback(params: URLSearchParams): MonetagCallback {
     ymid,
     userUuid: dot > 0 ? ymid.slice(0, dot) : "",
     intentId: dot > 0 ? ymid.slice(dot + 1) : "",
-    rewardEventType: (params.get("reward_event_type") ?? params.get("event_type") ?? "").trim(),
+    rewardEventType: (params.get("reward_event_type") ?? "").trim(), // never fall back to event_type (impression/click)
     zoneId: (params.get("zone_id") ?? params.get("zoneId") ?? "").trim(),
     secret: (params.get("secret") ?? "").trim(),
   };

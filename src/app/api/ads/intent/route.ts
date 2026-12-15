@@ -39,15 +39,16 @@ export async function POST(req: NextRequest) {
     const last = today?.[0]?.created_at ? new Date(today[0].created_at).getTime() : 0;
     if (last && Date.now() - last < (placement.cooldown_seconds ?? 60) * 1000)
       return jsonError(429, "cooldown", "Please wait a few seconds before the next ad.");
-    // Expire stale pendings, cap concurrent pendings per user.
-    await db.from("ad_intents").update({ status: "expired" })
-      .eq("user_id", s.userId).eq("status", "pending").lt("created_at", new Date(Date.now()-120000).toISOString());
+    // Monetag retries postbacks up to ~38h: NEVER expire a pending intent
+    // early or a late valued postback finds nothing to consume. Only cap
+    // concurrent *recent* pendings so users are not blocked.
     const { data: pending } = await db.from("ad_intents").select("id")
-      .eq("user_id", s.userId).eq("status", "pending");
+      .eq("user_id", s.userId).eq("status", "pending")
+      .gt("created_at", new Date(Date.now()-120000).toISOString());
     if ((pending?.length ?? 0) >= 3)
       return jsonError(429, "too_many_pending", "Please finish the current ad first.");
     const { data, error } = await db.from("ad_intents")
-      .insert({ user_id: s.userId, placement_key: body.placementKey, format: body.format })
+      .insert({ user_id: s.userId, placement_key: body.placementKey, format: body.format, expires_at: new Date(Date.now()+48*3600_000).toISOString() })
       .select("id,expires_at").single();
     if (error) throw error;
     return NextResponse.json({ ok: true, intentId: data.id, expiresAt: data.expires_at, userId: s.userId, provider: body.provider });
