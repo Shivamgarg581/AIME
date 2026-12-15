@@ -9,7 +9,7 @@ export const env = {
   telegramWebhookSecret: process.env.TELEGRAM_WEBHOOK_SECRET ?? "",
   sessionSecret: process.env.SESSION_SECRET ?? "",
   adminTelegramIds: (process.env.ADMIN_TELEGRAM_IDS ?? "").split(",").map((s) => s.trim()).filter(Boolean),
-  monetagZoneId: (process.env.NEXT_PUBLIC_MONETAG_ZONE_ID ?? "12477738").trim(),
+  monetagZoneId: "12477738".trim(),
   monetagPostbackSecret: ((process.env.MONETAG_POSTBACK_SECRET ?? process.env.MONETAG_REWARD_SECRET ?? "")).trim(),
   directSponsorPostbackSecret: process.env.DIRECT_SPONSOR_POSTBACK_SECRET ?? "",
   offerwallPostbackSecret: process.env.OFFERWALL_POSTBACK_SECRET ?? "",
