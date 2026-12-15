@@ -14,6 +14,7 @@ import { postJson, useApi } from "@/components/ui";
 import { GAME_CATALOG, pointsForScore, type GameDefinition } from "@/lib/games";
 import { GamePlayer, type GameResult } from "@/components/games/GamePlayer";
 import { DesignerNotice, fmt } from "@/components/designer";
+import { AdBanner, showGameCompleteAd } from "@/components/AdReward";
 
 const RUNNER = "maze-runner"; // Cyber Runner catalog id (server caps unchanged)
 const CHIPS = ["All (15)", "Arcade", "Puzzle", "Strategy"] as const;
@@ -70,6 +71,7 @@ export default function Play() {
     setResult({ ...r, coins, isBest: r.score > best(r.gameId) });
     setClaimState("idle"); setClaimMsg(sessionMsg);
     setView("results");
+    setTimeout(showGameCompleteAd, 2500); // end-of-game interstitial, capped
   }
 
   /** Claim = submit the score to the server for validation + points. */
@@ -312,6 +314,8 @@ export default function Play() {
           </div>
         </div>
       </section>
+
+      <AdBanner slot="play" />
 
       <Link href="/app/play/tap" className="rounded-2xl bg-dark-surface-container border border-brand-gold p-gutter-lg flex items-center gap-gutter-md">
         {/* eslint-disable-next-line @next/next/no-img-element */}

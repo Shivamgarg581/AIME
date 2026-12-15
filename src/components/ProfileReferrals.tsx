@@ -12,6 +12,7 @@ import Link from "next/link";
 import { useApi } from "@/components/ui";
 import QrCode from "@/components/QrCode";
 import { DesignerNotice, fmt } from "@/components/designer";
+import { AdBanner } from "@/components/AdReward";
 
 const ACH_ICONS = ["emoji_events", "local_fire_department", "sports_esports", "lock"];
 const ACH_COLORS = ["border-brand-gold/40 text-brand-gold", "border-brand-violet/40 text-brand-violet", "border-brand-lime/40 text-brand-lime", "border-dark-outline-variant text-dark-on-surface-variant"];
@@ -82,6 +83,8 @@ export default function ProfileReferrals() {
           </div>
         </div>
       </section>
+
+      <AdBanner slot="profile" />
 
       <section className="rounded-2xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
         <div className="flex items-center justify-between">

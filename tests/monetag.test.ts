@@ -4,6 +4,7 @@ import {
   MONETAG_ZONE_ID, MONETAG_INAPP_SETTINGS, buildYmid,
   parseMonetagCallback, decideMonetagCallback, MONETAG_FALLBACK_SECRET,
   DAILY_AD_TARGET, missionProgress, intentExpired,
+  canShowAdPlacement, recordAdPlacement, emptyAdPlacementState, isAdFreePath, AD_PLACEMENT_CAPS,
 } from "@/lib/ads/monetag";
 
 const USER = "11111111-2222-3333-4444-555555555555";
@@ -85,5 +86,39 @@ describe("daily opportunities + mission + intent expiry", () => {
   it("intent expires after 15 minutes", () => {
     expect(intentExpired(0, 14 * 60_000)).toBe(false);
     expect(intentExpired(0, 16 * 60_000)).toBe(true);
+  });
+});
+
+describe("placement caps (start/mid/end/banner)", () => {
+  it("caps per placement, session, global gap and daily total", () => {
+    let s = emptyAdPlacementState("2026-12-15");
+    expect(canShowAdPlacement("app_start", s, 1_000_000, 0)).toBe(true);
+    s = recordAdPlacement("app_start", s, 1_000_000);
+    expect(canShowAdPlacement("app_start", s, 1_600_000, 1)).toBe(false); // session cap
+    expect(canShowAdPlacement("navigation", s, 1_060_000, 0)).toBe(false); // global 90s gap
+    expect(canShowAdPlacement("navigation", s, 1_091_000, 0)).toBe(true);
+    for (let i = 0; i < 3; i++) s = recordAdPlacement("navigation", s, 1_200_000 + i * 200_000);
+    expect(canShowAdPlacement("navigation", s, 3_000_000, 0)).toBe(false); // daily cap 3
+    expect(AD_PLACEMENT_CAPS.game_complete.dailyCap).toBe(5);
+    expect(AD_PLACEMENT_CAPS.banner.dailyCap).toBe(4);
+  });
+  it("never interrupts ad-free pages", () => {
+    for (const p of ["/app/onboarding", "/app/earn/ads", "/app/wallet", "/app/settings"])
+      expect(isAdFreePath(p)).toBe(true);
+    for (const p of ["/app", "/app/earn", "/app/play", "/app/profile"])
+      expect(isAdFreePath(p)).toBe(false);
+  });
+  it("wiring: shell placements, banners on 4 pages, game-complete hook", () => {
+    expect(readFileSync("src/components/MiniAppShell.tsx", "utf8")).toContain("MonetagPlacements pathname={path}");
+    expect(readFileSync("src/app/app/page.tsx", "utf8")).toContain('<AdBanner slot="home" />');
+    expect(readFileSync("src/app/app/earn/page.tsx", "utf8")).toContain('<AdBanner slot="earn" />');
+    expect(readFileSync("src/app/app/play/page.tsx", "utf8")).toContain('<AdBanner slot="play" />');
+    expect(readFileSync("src/app/app/play/page.tsx", "utf8")).toContain("showGameCompleteAd");
+    expect(readFileSync("src/components/ProfileReferrals.tsx", "utf8")).toContain('<AdBanner slot="profile" />');
+    const ad = readFileSync("src/components/AdReward.tsx", "utf8");
+    expect(ad).toContain('showInAppPlacement("app_start")');
+    expect(ad).toContain('showInAppPlacement("navigation")');
+    expect(ad).toContain('showInAppPlacement("game_complete")');
+    expect(ad).toContain("launchRewardedWithFallback"); // Ad Center rewarded kept
   });
 });

@@ -1,6 +1,6 @@
 "use client";
-import { useEffect } from "react";
-import { MONETAG_INAPP_SETTINGS, buildYmid } from "@/lib/ads/monetag";
+import { useEffect, useRef, useState } from "react";
+import { MONETAG_INAPP_SETTINGS, buildYmid, canShowAdPlacement, recordAdPlacement, emptyAdPlacementState, isAdFreePath, type AdPlacementId, type AdPlacementState } from "@/lib/ads/monetag";
 
 /**
  * Centralized AIME AdEngine — Monetag is the sole ad provider
@@ -91,17 +91,99 @@ export async function launchRewardedWithFallback(placementKey = "watch_earn"): P
   }
 }
 
-/** Monetag in-app interstitial with the owner's exact settings. */
-export function MonetagInApp() {
+const PLACEMENT_KEY = "aime:ad-placements-v1";
+function loadPlacementState(): AdPlacementState {
+  const day = new Date().toISOString().slice(0, 10);
+  try { const s = JSON.parse(localStorage.getItem(PLACEMENT_KEY) ?? "null"); if (s?.day === day) return s; } catch { /* fresh */ }
+  return emptyAdPlacementState(day);
+}
+function sessionCount(id: AdPlacementId): number {
+  try { return Number(sessionStorage.getItem(`aime:ad-session:${id}`) || 0); } catch { return 0; }
+}
+function bumpSession(id: AdPlacementId) {
+  try { sessionStorage.setItem(`aime:ad-session:${id}`, String(sessionCount(id) + 1)); } catch { /* ignore */ }
+}
+/** Capped in-app interstitial for start / navigation / game-complete. */
+export async function showInAppPlacement(id: AdPlacementId): Promise<boolean> {
+  if (adShowing || isAdFreePath(window.location.pathname)) return false;
+  const state = loadPlacementState();
+  if (!canShowAdPlacement(id, state, Date.now(), sessionCount(id))) return false;
+  adShowing = true;
+  try {
+    const show = await monetagShow();
+    // Record on attempt so no-fill cannot cause repeated popups.
+    try { localStorage.setItem(PLACEMENT_KEY, JSON.stringify(recordAdPlacement(id, state, Date.now()))); } catch { /* ignore */ }
+    bumpSession(id);
+    await show({ type: "inApp", inAppSettings: { ...MONETAG_INAPP_SETTINGS } });
+    return true;
+  } catch { return false; } finally { adShowing = false; }
+}
+/** End-of-game interstitial (delayed by caller so results show first). */
+export function showGameCompleteAd() { void showInAppPlacement("game_complete"); }
+
+/**
+ * App-start + mid-navigation interstitials. Start: once per session
+ * after 6s. Navigation: every 4th eligible route change, capped.
+ */
+export function MonetagPlacements({ pathname }: { pathname: string }) {
+  const navCount = useRef(0);
+  const firstPath = useRef(pathname);
   useEffect(() => {
-    if (window.location.pathname.startsWith("/app/earn/ads")) return; // never compete with rewarded flow
-    let cancelled = false;
-    monetagShow()
-      .then((show) => { if (!cancelled) return show({ type: "inApp", inAppSettings: { ...MONETAG_INAPP_SETTINGS } }); })
-      .catch(() => { /* no fill / SDK blocked: continue normally */ });
-    return () => { cancelled = true; };
+    const t = setTimeout(() => { void showInAppPlacement("app_start"); }, 6000);
+    return () => clearTimeout(t);
   }, []);
+  useEffect(() => {
+    if (pathname === firstPath.current) return;
+    firstPath.current = pathname;
+    if (isAdFreePath(pathname)) return;
+    navCount.current += 1;
+    if (navCount.current % 4 !== 0) return;
+    const t = setTimeout(() => { void showInAppPlacement("navigation"); }, 1500);
+    return () => clearTimeout(t);
+  }, [pathname]);
   return null;
+}
+/** Back-compat alias. */
+export function MonetagInApp() { return <MonetagPlacements pathname={typeof window !== "undefined" ? window.location.pathname : "/app"} />; }
+
+/**
+ * Banner-like sponsored slot (Monetag has no banner format): a
+ * designer-style card; tapping voluntarily opens rewarded/popup.
+ * Capped per day/session; hides when capped.
+ */
+export function AdBanner({ slot }: { slot: "home" | "earn" | "play" | "profile" }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => { setHidden(!canShowAdPlacement("banner", loadPlacementState(), Date.now(), sessionCount("banner"))); }, []);
+  if (hidden) return null;
+  async function open() {
+    if (busy) return;
+    const state = loadPlacementState();
+    if (!canShowAdPlacement("banner", state, Date.now(), sessionCount("banner"))) { setHidden(true); return; }
+    setBusy(true); setMsg("");
+    try {
+      await launchRewardedWithFallback("watch_earn");
+      try { localStorage.setItem(PLACEMENT_KEY, JSON.stringify(recordAdPlacement("banner", state, Date.now()))); } catch { /* ignore */ }
+      bumpSession("banner");
+      setMsg("Ad finished — points post after Monetag verification.");
+    } catch (e) { setMsg(e instanceof Error ? e.message : "No ad available right now."); }
+    finally { setBusy(false); }
+  }
+  return (
+    <section aria-label={`Sponsored ad ${slot}`} className="rounded-xl bg-dark-surface-container border border-dark-outline-variant p-gutter-md flex items-center gap-gutter-md">
+      <span className="material-symbols-outlined text-brand-lime text-[24px]" aria-hidden="true">campaign</span>
+      <div className="flex-1 flex flex-col gap-0.5">
+        <span className="font-label text-label-sm text-dark-on-surface-variant">SPONSORED · MONETAG</span>
+        <span className="font-title text-title-md">Watch a short ad</span>
+        <span className="font-body text-body-md text-dark-on-surface-variant">{msg || "Voluntary · +15 PTS after verification"}</span>
+      </div>
+      <button type="button" onClick={open} disabled={busy}
+        className="shrink-0 px-gutter-lg py-gutter-sm rounded-full bg-dark-secondary-container text-dark-on-secondary-container disabled:opacity-50">
+        <span className="font-label text-label-md">{busy ? "Loading…" : "Watch"}</span>
+      </button>
+    </section>
+  );
 }
 
 /** Background tracker: poll pending intent across navigation/modal close. */

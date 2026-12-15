@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { backFallbackFor } from "@/lib/back-nav";
 import { useCallback, useEffect, useState } from "react";
 import TelegramInit from "./TelegramInit";
-import { MonetagInApp, PendingAdRewardTracker } from "./AdReward";
+import { MonetagPlacements, PendingAdRewardTracker } from "./AdReward";
 
 /**
  * Designer Mini App shell — header + bottom navigation applied exactly as in
@@ -80,7 +80,7 @@ export default function MiniAppShell({ children }: { children: React.ReactNode }
       </div>
     </header>
     <TelegramInit />
-    <MonetagInApp /><PendingAdRewardTracker />
+    <MonetagPlacements pathname={path} /><PendingAdRewardTracker />
     <main className="flex-1 px-page-margin pt-gutter-lg pb-24 flex flex-col gap-gutter-lg">
       {backFallback && (
         <button type="button" aria-label={backFallback.label}

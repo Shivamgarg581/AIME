@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useApi, postJson } from "@/components/ui";
+import { AdBanner } from "@/components/AdReward";
 import {
   fmt, fmtSigned, timeAgo, sourceLabel, CAT_STYLE,
   designerCategory, verificationLabel, DesignerState,
@@ -284,6 +285,8 @@ export default function Earn() {
                 <span className="material-symbols-outlined text-dark-on-surface-variant text-[18px]">chevron_right</span>
               </Link>
             </section>
+
+            <AdBanner slot="earn" />
 
             {/* Recommended Opportunities */}
             <section className="flex flex-col gap-gutter-sm">

@@ -116,3 +116,32 @@ export const AD_INTENT_TTL_SECONDS = 15 * 60;
 export function intentExpired(createdAtMs: number, nowMs: number): boolean {
   return nowMs - createdAtMs > AD_INTENT_TTL_SECONDS * 1000;
 }
+
+/** Non-rewarded / banner placement policy — capped, never annoying. */
+export type AdPlacementId = "app_start" | "navigation" | "game_complete" | "banner";
+export const AD_PLACEMENT_CAPS: Record<AdPlacementId, { dailyCap: number; sessionCap: number; minIntervalMs: number }> = {
+  app_start: { dailyCap: 2, sessionCap: 1, minIntervalMs: 4 * 60 * 60 * 1000 },
+  navigation: { dailyCap: 3, sessionCap: 3, minIntervalMs: 3 * 60 * 1000 },
+  game_complete: { dailyCap: 5, sessionCap: 5, minIntervalMs: 2 * 60 * 1000 },
+  banner: { dailyCap: 4, sessionCap: 4, minIntervalMs: 60 * 1000 },
+};
+export const AD_GLOBAL_DAILY_CAP = 8;
+export const AD_GLOBAL_MIN_GAP_MS = 90 * 1000;
+export interface AdPlacementState { day: string; counts: Partial<Record<AdPlacementId, number>>; lastAt: Partial<Record<AdPlacementId, number>>; lastAnyAt: number }
+export const emptyAdPlacementState = (day: string): AdPlacementState => ({ day, counts: {}, lastAt: {}, lastAnyAt: 0 });
+export function canShowAdPlacement(id: AdPlacementId, s: AdPlacementState, nowMs: number, sessionCount = 0): boolean {
+  const cap = AD_PLACEMENT_CAPS[id];
+  const total = Object.values(s.counts).reduce((n, c) => n + (c ?? 0), 0);
+  if (total >= AD_GLOBAL_DAILY_CAP) return false;
+  if ((s.counts[id] ?? 0) >= cap.dailyCap || sessionCount >= cap.sessionCap) return false;
+  if (s.lastAnyAt && nowMs - s.lastAnyAt < AD_GLOBAL_MIN_GAP_MS) return false;
+  if (s.lastAt[id] && nowMs - s.lastAt[id]! < cap.minIntervalMs) return false;
+  return true;
+}
+export function recordAdPlacement(id: AdPlacementId, s: AdPlacementState, nowMs: number): AdPlacementState {
+  return { ...s, counts: { ...s.counts, [id]: (s.counts[id] ?? 0) + 1 }, lastAt: { ...s.lastAt, [id]: nowMs }, lastAnyAt: nowMs };
+}
+/** Pages where interstitials must never interrupt. */
+export function isAdFreePath(path: string): boolean {
+  return ["/app/onboarding", "/app/earn/ads", "/app/wallet", "/app/settings", "/app/privacy", "/app/terms", "/app/help"].some((p) => path.startsWith(p));
+}
