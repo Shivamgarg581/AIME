@@ -1,12 +1,12 @@
 /**
- * Monetag (sole ad provider, zone 12495556) — rewarded interstitial,
+ * Monetag (sole ad provider, zone 12477738) — rewarded interstitial,
  * rewarded popup and in-app interstitial via //libtl.com/sdk.js
- * (data-zone=12495556, data-sdk=show_12495556).
+ * (data-zone=12477738, data-sdk=show_12477738).
  *
  * Client calls (per Monetag docs):
- *   show_12495556({ ymid, requestVar })  — rewarded interstitial
- *   show_12495556('pop')                 — rewarded popup
- *   show_12495556({ type: 'inApp', inAppSettings: {...} }) — in-app
+ *   show_12477738({ ymid, requestVar })  — rewarded interstitial
+ *   show_12477738('pop')                 — rewarded popup
+ *   show_12477738({ type: 'inApp', inAppSettings: {...} }) — in-app
  *
  * Points credit ONLY from the server postback
  * (GET /api/ads/postback/monetag) when ALL hold:
@@ -18,7 +18,7 @@
  *      atomically consumed (replay finds no pending intent, credits 0).
  * Client promise resolution alone never credits.
  */
-export const MONETAG_ZONE_ID = "12495556";
+export const MONETAG_ZONE_ID = "12477738";
 export const MONETAG_SDK_URL = "//libtl.com/sdk.js";
 export const MONETAG_SDK_NAME = `show_${MONETAG_ZONE_ID}`;
 

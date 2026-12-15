@@ -7,8 +7,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         {/* Telegram Mini App SDK: provides window.Telegram.WebApp initData for auth. */}
         <script src="https://telegram.org/js/telegram-web-app.js" />
-        {/* Monetag SDK (sole provider, zone 12495556): rewarded interstitial/popup + in-app. */}
-        <script src="//libtl.com/sdk.js" data-zone="12495556" data-sdk="show_12495556" />
+        {/* Monetag SDK (sole provider, zone 12477738): rewarded interstitial/popup + in-app. */}
+        <script src="//libtl.com/sdk.js" data-zone="12477738" data-sdk="show_12477738" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />

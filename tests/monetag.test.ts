@@ -10,9 +10,9 @@ const USER = "11111111-2222-3333-4444-555555555555";
 const INTENT = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
 const cfg = { expectedSecret: "s3cret-value", zoneId: MONETAG_ZONE_ID };
 const cb = (q: string) => parseMonetagCallback(new URLSearchParams(q));
-const good = `ymid=${buildYmid(USER, INTENT)}&reward_event_type=valued&zone_id=12495556&secret=s3cret-value`;
+const good = `ymid=${buildYmid(USER, INTENT)}&reward_event_type=valued&zone_id=12477738&secret=s3cret-value`;
 
-describe("Monetag zone 12495556 callback decision", () => {
+describe("Monetag zone 12477738 callback decision", () => {
   it("credits only valued + exact secret + uuid.intent ymid", () => {
     expect(decideMonetagCallback(cb(good), cfg))
       .toEqual({ action: "credit", userUuid: USER, intentId: INTENT });
@@ -32,7 +32,7 @@ describe("Monetag zone 12495556 callback decision", () => {
   it("ignores invalid ymid and wrong zone", () => {
     expect(decideMonetagCallback(cb(good.replace(buildYmid(USER, INTENT), "abc")), cfg))
       .toEqual({ action: "ignore", reason: "invalid_ymid" });
-    expect(decideMonetagCallback(cb(good.replace("12495556", "999")), cfg))
+    expect(decideMonetagCallback(cb(good.replace("12477738", "999")), cfg))
       .toEqual({ action: "ignore", reason: "wrong_zone" });
   });
   it("in-app settings are exactly as directed", () => {
@@ -44,7 +44,7 @@ describe("Monetag zone 12495556 callback decision", () => {
 describe("Monetag integration wiring (source guards)", () => {
   it("SDK in head with zone + data-sdk, no other ad SDK", () => {
     const layout = readFileSync("src/app/layout.tsx", "utf8");
-    expect(layout).toContain('<script src="//libtl.com/sdk.js" data-zone="12495556" data-sdk="show_12495556" />');
+    expect(layout).toContain('<script src="//libtl.com/sdk.js" data-zone="12477738" data-sdk="show_12477738" />');
     expect(layout).not.toMatch(/adsgram/i);
   });
   it("client: Monetag interstitial/popup/in-app exact calls only", () => {

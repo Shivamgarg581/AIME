@@ -1,14 +1,14 @@
-# Ads — Monetag (sole provider, zone 12495556)
+# Ads — Monetag (sole provider, zone 12477738)
 
 AdsGram is removed from active code (history preserved in DB/migrations).
 
 ## SDK (in <head>, src/app/layout.tsx)
-`<script src="//libtl.com/sdk.js" data-zone="12495556" data-sdk="show_12495556" />`
+`<script src="//libtl.com/sdk.js" data-zone="12477738" data-sdk="show_12477738" />`
 
 ## Formats
-- Rewarded interstitial: `show_12495556({ ymid, requestVar })`
-- Rewarded popup: `show_12495556('pop')` (fallback when interstitial has no fill)
-- In-app interstitial: `show_12495556({ type: 'inApp', inAppSettings: { frequency: 2, capping: 0.1, interval: 30, timeout: 5, everyPage: false } })`
+- Rewarded interstitial: `show_12477738({ ymid, requestVar })`
+- Rewarded popup: `show_12477738('pop')` (fallback when interstitial has no fill)
+- In-app interstitial: `show_12477738({ type: 'inApp', inAppSettings: { frequency: 2, capping: 0.1, interval: 30, timeout: 5, everyPage: false } })`
 
 ## Postback URL (set in Monetag dashboard)
 `https://aimecrypto.vercel.app/api/ads/postback/monetag?ymid={ymid}&reward_event_type={reward_event_type}&zone_id={zone_id}&secret=<secret>`

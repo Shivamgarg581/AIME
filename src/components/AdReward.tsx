@@ -4,16 +4,16 @@ import { MONETAG_INAPP_SETTINGS, buildYmid } from "@/lib/ads/monetag";
 
 /**
  * Centralized AIME AdEngine — Monetag is the sole ad provider
- * (zone 12495556, //libtl.com/sdk.js): rewarded interstitial
- * show_12495556({ ymid, requestVar }), rewarded popup
- * show_12495556('pop'), in-app interstitial with exact settings.
+ * (zone 12477738, //libtl.com/sdk.js): rewarded interstitial
+ * show_12477738({ ymid, requestVar }), rewarded popup
+ * show_12477738('pop'), in-app interstitial with exact settings.
  * Points credit ONLY from the verified Monetag server postback
  * (valued event) matched to a pending intent; client callbacks
  * never credit. Graceful unavailable state when unconfigured.
  */
 declare global {
   interface Window {
-    show_12495556?: (arg?: unknown) => Promise<unknown>;
+    show_12477738?: (arg?: unknown) => Promise<unknown>;
   }
 }
 let adShowing = false; // never two ads at once
@@ -33,11 +33,11 @@ function trackIntent(intentId: string) {
     window.dispatchEvent(new CustomEvent("aime:pending-ad"));
   } catch { /* tracker rescan covers it */ }
 }
-async function monetagShow(): Promise<NonNullable<Window["show_12495556"]>> {
-  for (let i = 0; i < 50 && !window.show_12495556; i++)
+async function monetagShow(): Promise<NonNullable<Window["show_12477738"]>> {
+  for (let i = 0; i < 50 && !window.show_12477738; i++)
     await new Promise((res) => setTimeout(res, 200));
-  if (!window.show_12495556) throw new Error("Monetag SDK unavailable right now.");
-  return window.show_12495556;
+  if (!window.show_12477738) throw new Error("Monetag SDK unavailable right now.");
+  return window.show_12477738;
 }
 
 /** Monetag rewarded interstitial: intent first, ymid=<userUuid>.<intentId>. */
@@ -53,7 +53,7 @@ export async function launchMonetagRewarded(placementKey = "watch_earn"): Promis
   return { intentId: intent.intentId };
 }
 
-/** Monetag rewarded popup: show_12495556('pop'); credit only via postback. */
+/** Monetag rewarded popup: show_12477738('pop'); credit only via postback. */
 export async function launchMonetagPopup(placementKey = "watch_earn"): Promise<RewardAttempt> {
   if (adShowing) throw new Error("An ad is already showing.");
   const intent = await createIntent(placementKey);

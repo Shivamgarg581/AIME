@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { env } from "../env";
 
 /**
- * Ad providers. Monetag (zone 12495556) is the sole ad network.
+ * Ad providers. Monetag (zone 12477738) is the sole ad network.
  * Rewards credit ONLY from its verified server postback matched to a
  * pending ad intent (see src/lib/ads/monetag.ts). No simulated rewards.
  * direct_sponsor/offerwall remain generic HMAC postback slots only.
