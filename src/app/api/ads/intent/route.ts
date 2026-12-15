@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
       return jsonError(429, "cooldown", "Please wait a few seconds before the next ad.");
     // Expire stale pendings, cap concurrent pendings per user.
     await db.from("ad_intents").update({ status: "expired" })
-      .eq("user_id", s.userId).eq("status", "pending").lt("expires_at", new Date().toISOString());
+      .eq("user_id", s.userId).eq("status", "pending").lt("created_at", new Date(Date.now()-120000).toISOString());
     const { data: pending } = await db.from("ad_intents").select("id")
       .eq("user_id", s.userId).eq("status", "pending");
     if ((pending?.length ?? 0) >= 3)
