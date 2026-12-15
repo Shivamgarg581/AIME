@@ -24,7 +24,7 @@ export async function GET() {
     if (db) {
       try {
         const [{ data: provider }, { data: settled }] = await Promise.all([
-          db.from("ad_providers").select("id").eq("slug", "adsgram").maybeSingle(),
+          db.from("ad_providers").select("id").eq("slug", "monetag").maybeSingle(),
           db.from("revenue_transactions").select("amount_minor,currency")
             .eq("status", "settled").eq("currency", "USD"),
         ]);

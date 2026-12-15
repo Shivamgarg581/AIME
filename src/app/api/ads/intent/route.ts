@@ -3,18 +3,18 @@ import { z } from "zod";
 import { requireSession, handleAuthError, jsonError } from "@/lib/auth";
 import { requireDb } from "@/lib/supabase-server";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { DAILY_AD_OPPORTUNITIES } from "@/lib/ads/adsgram";
+import { DAILY_AD_OPPORTUNITIES } from "@/lib/ads/monetag";
 
 export const dynamic = "force-dynamic";
 const schema = z.object({
   placementKey: z.enum(DAILY_AD_OPPORTUNITIES.map((o) => o.key) as [string, ...string[]]),
-  format: z.enum(["reward", "task"]),
-  provider: z.enum(["adsgram", "monetag"]).default("adsgram"),
+  format: z.enum(["reward"]).default("reward"),
+  provider: z.enum(["monetag"]).default("monetag"),
 });
 
 /**
- * Create a pending ad intent immediately before showing an ad
- * (AdsGram primary, Monetag second). Provider callbacks credit only by
+ * Create a pending ad intent immediately before showing a Monetag ad
+ * (sole provider). Its postback credits only by
  * consuming one pending intent, which prevents replay/duplicate credit.
  * Returns userId so the Monetag client can build ymid=<userUuid>.<intentId>.
  */

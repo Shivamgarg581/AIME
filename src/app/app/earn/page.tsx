@@ -51,7 +51,7 @@ const CHIPS: [string, string][] = [
 
 /* The designer's 23 earning categories, verbatim (icon, colour, title, sub). */
 const CATEGORIES_23: { icon: string; color: string; title: string; sub: string; href?: string; cat?: string }[] = [
-  { icon: "smart_display", color: "text-brand-lime", title: "1. Rewarded Video", sub: "3 providers · Voluntary", href: "/app/earn/ads" },
+  { icon: "smart_display", color: "text-brand-lime", title: "1. Rewarded Video", sub: "Monetag · Voluntary", href: "/app/earn/ads" },
   { icon: "campaign", color: "text-brand-cyan", title: "2. Sponsored Ads", sub: "Spotlights & banners", href: "/app/earn/ads" },
   { icon: "storefront", color: "text-dark-primary", title: "3. Offerwalls", sub: "App trials & quests", cat: "offerwalls" },
   { icon: "assignment", color: "text-brand-gold", title: "4. Surveys", sub: "Verified feedback", cat: "surveys" },
@@ -267,7 +267,7 @@ export default function Earn() {
                   <div>
                     <span className="font-label text-label-lg block">{t.sc_ad}</span>
                     <span className="font-label text-label-sm text-dark-on-surface-variant">
-                      {ads.data ? `${providersLive} / ${providersTotal} Providers Live` : "3 Providers"}
+                      {ads.data ? `${providersLive} / ${providersTotal} Providers Live` : "Monetag"}
                     </span>
                   </div>
                 </div>

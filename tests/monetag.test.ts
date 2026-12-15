@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import {
   MONETAG_ZONE_ID, MONETAG_INAPP_SETTINGS, buildYmid,
   parseMonetagCallback, decideMonetagCallback,
+  DAILY_AD_TARGET, missionProgress, intentExpired,
 } from "@/lib/ads/monetag";
 
 const USER = "11111111-2222-3333-4444-555555555555";
@@ -41,22 +42,40 @@ describe("Monetag zone 12495556 callback decision", () => {
 });
 
 describe("Monetag integration wiring (source guards)", () => {
-  it("SDK in head with zone + data-sdk, AdsGram kept", () => {
+  it("SDK in head with zone + data-sdk, no other ad SDK", () => {
     const layout = readFileSync("src/app/layout.tsx", "utf8");
     expect(layout).toContain('<script src="//libtl.com/sdk.js" data-zone="12495556" data-sdk="show_12495556" />');
-    expect(layout).toContain("sad.adsgram.ai");
+    expect(layout).not.toMatch(/adsgram/i);
   });
-  it("client: AdsGram first, Monetag interstitial/popup/in-app exact calls", () => {
+  it("client: Monetag interstitial/popup/in-app exact calls only", () => {
     const src = readFileSync("src/components/AdReward.tsx", "utf8");
     expect(src).toContain("launchRewardedWithFallback");
     expect(src).toContain("buildYmid(intent.userId, intent.intentId)");
     expect(src).toContain('show("pop")');
     expect(src).toContain('show({ type: "inApp", inAppSettings: { ...MONETAG_INAPP_SETTINGS } })');
+    expect(src).not.toMatch(/adsgram/i);
+  });
+  it("no AdsGram anywhere in active source", () => {
+    const { execSync } = require("node:child_process");
+    const hits = execSync("grep -rni adsgram src .env.example || true", { encoding: "utf8" });
+    expect(hits).toBe("");
   });
   it("postback consumes pending intent atomically, valued only", () => {
     const src = readFileSync("src/app/api/ads/postback/[provider]/route.ts", "utf8");
     expect(src).toContain("handleMonetagCallback");
     expect(src).toContain('eq("id", decision.intentId).eq("user_id", decision.userUuid).eq("status", "pending")');
     expect(src).toContain("monetag:${decision.intentId}");
+  });
+});
+
+describe("daily opportunities + mission + intent expiry", () => {
+  it("targets 10 legitimate opportunities", () => { expect(DAILY_AD_TARGET).toBe(10); });
+  it("mission milestones 1/3/5/10, no bonus promised", () => {
+    expect(missionProgress(3).map((m) => m.reached)).toEqual([true, true, false, false]);
+    expect(missionProgress(10).every((m) => m.bonusPoints === 0)).toBe(true);
+  });
+  it("intent expires after 15 minutes", () => {
+    expect(intentExpired(0, 14 * 60_000)).toBe(false);
+    expect(intentExpired(0, 16 * 60_000)).toBe(true);
   });
 });

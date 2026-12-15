@@ -9,7 +9,7 @@ export default function AdminRevenue() {
   const api = useApi<any>("/api/admin/revenue");
   const [msg, setMsg] = useState("");
   const [amountUsd, setAmountUsd] = useState(100);
-  const [source, setSource] = useState("adsgram");
+  const [source, setSource] = useState("monetag");
   const [status, setStatus] = useState("settled");
   const [note, setNote] = useState("");
   const [alloc, setAlloc] = useState<Record<string, number>>({});
@@ -66,7 +66,7 @@ export default function AdminRevenue() {
           <div className="flex flex-col gap-gutter-sm">
             <label className={labelCls}>Source</label>
             <select className={inputCls} value={source} onChange={(e) => setSource(e.target.value)}>
-              {["adsgram", "direct_sponsor", "offerwall", "sponsorship", "affiliate", "other"].map((s) => <option key={s}>{s}</option>)}
+              {["monetag", "direct_sponsor", "offerwall", "sponsorship", "affiliate", "other"].map((s) => <option key={s}>{s}</option>)}
             </select>
           </div>
           <div className="flex flex-col gap-gutter-sm">

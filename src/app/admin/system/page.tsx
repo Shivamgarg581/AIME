@@ -13,7 +13,7 @@ export default function AdminSystem() {
     ["@OfficialAimeBot Webhook", Boolean(integrations.telegramBot)],
     ["Supabase Database", Boolean(integrations.supabase)],
     ["Session Signing", Boolean(integrations.session)],
-        ["Adsgram Postbacks", Boolean(integrations.adsgram)],
+        ["Monetag Postbacks", Boolean(integrations.monetag)],
     ["Solana RPC Cluster", String(integrations.solanaCluster ?? "unknown")],
   ];
   return (
@@ -40,10 +40,10 @@ export default function AdminSystem() {
           <a className={ghostBtnCls} href="https://t.me/OfficialAimeBot" target="_blank" rel="noreferrer">Open Telegram Bot</a>
         </div>
       </Panel>
-      <Panel title="AdsGram Ad Diagnostics">
+      <Panel title="Monetag Ad Diagnostics">
         {ads.error && <p className="font-body text-body-md text-dark-error">{ads.error}</p>}
         {ads.data && <>
-          <p className="font-body text-body-md">Platform {ads.data.config.platformId} · Reward block {ads.data.config.rewardBlockId} · Interstitial {ads.data.config.interstitialBlockId} · Task {ads.data.config.taskBlockId} · Secret {ads.data.config.secretConfigured ? "configured" : "MISSING"} · Provider {ads.data.config.providerActive ? "active" : "STOPPED"}</p>
+          <p className="font-body text-body-md">Zone {ads.data.config.zoneId} · Secret {ads.data.config.secretConfigured ? "configured" : "MISSING"} · Provider {ads.data.config.providerActive ? "active" : "STOPPED"}</p>
           <p className="font-body text-body-md">Attempts {ads.data.totals.attempts} · Credited {ads.data.totals.credited} ({ads.data.totals.pointsCredited} PTS) · Rejected {ads.data.totals.rejected} · Pending intents today {ads.data.totals.pendingIntentsToday} · Viewers today {ads.data.totals.uniqueViewersToday} · Avg ads/viewer {Number(ads.data.totals.avgAdsPerViewerToday).toFixed(1)} / target {ads.data.config.dailyTarget}</p>
           <div className="flex flex-wrap gap-gutter-sm">
             <button className={ghostBtnCls} onClick={async () => { await fetch("/api/admin/ads", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ emergencyStop: ads.data.config.providerActive }) }); ads.reload(); }}>{ads.data.config.providerActive ? "Emergency Stop Ads" : "Resume Ads"}</button>

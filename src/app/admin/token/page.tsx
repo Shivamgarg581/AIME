@@ -186,7 +186,7 @@ export default function AdminToken() {
           <StatusPill status={d.mintAddress ? "active" : "pending"} /> {d.mintAddress ? "Deployment sponsorship campaign closed — token created." : "No active free mainnet sponsorship program found, and no sponsor is connected."}
         </p>
         <p className="font-body text-body-md text-dark-on-surface-variant">
-          Real options: a community sponsor of {sol(c.recommendedFunding)} SOL (about ₹27), Superteam Earn bounty earnings, or AIME AdsGram ad revenue. Personal investment stays ₹0.
+          Real options: a community sponsor of {sol(c.recommendedFunding)} SOL (about ₹27), Superteam Earn bounty earnings, or AIME Monetag ad revenue. Personal investment stays ₹0.
           Fee-payer separation is built in: a sponsor can pay rent/fees while your wallet keeps mint, freeze and metadata
           authority — paying fees gives a sponsor zero ownership. Details in docs/TOKEN.md in the repo.
         </p>

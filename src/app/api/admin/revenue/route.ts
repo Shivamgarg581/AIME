@@ -15,7 +15,7 @@ export async function GET() {
   } catch (e) { return handleAuthError(e); }
 }
 const recordSchema = z.object({ amountMinor: z.number().int().positive(), currency: z.string().length(3).default("USD"),
-  source: z.enum(["monetag", "adsgram", "direct_sponsor", "offerwall", "sponsorship", "affiliate", "other"]),
+  source: z.enum(["monetag", "direct_sponsor", "offerwall", "sponsorship", "affiliate", "other"]),
   status: z.enum(["pending", "settled"]).default("settled"), externalRef: z.string().max(200).optional(), note: z.string().max(500).optional() });
 export async function POST(req: NextRequest) {
   try { const admin = await requireAdmin(); const db = requireDb();

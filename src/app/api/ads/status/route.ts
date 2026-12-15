@@ -2,8 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireSession, handleAuthError } from "@/lib/auth";
 import { requireDb } from "@/lib/supabase-server";
 import { AD_PROVIDERS, AD_REWARD_POINTS, AD_COOLDOWN_SECONDS, AD_DAILY_CAP, type AdProviderId } from "@/lib/ads/providers";
-import { DAILY_AD_OPPORTUNITIES, DAILY_AD_TARGET, missionProgress, validBlockId } from "@/lib/ads/adsgram";
-import { env } from "@/lib/env";
+import { DAILY_AD_OPPORTUNITIES, DAILY_AD_TARGET, missionProgress } from "@/lib/ads/monetag";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +25,7 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({ ok: false }, { status: 400 });
       const { data: event } = await db.from("ad_events").select("points_awarded,ledger_entry_id")
         .eq("user_id", s.userId)
-        .in("provider_event_id", [`adsgram:${intentId}`, `monetag:${intentId}`]).maybeSingle();
+        .eq("provider_event_id", `monetag:${intentId}`).maybeSingle();
       if (!event) return NextResponse.json({ ok: true, reward: null, balance });
       if (!event.ledger_entry_id) return NextResponse.json({ ok: true, reward: { status: "no_credit", amount: 0 }, balance });
       const { data: ledger } = await db.from("points_ledger").select("status,amount_points")
@@ -48,7 +47,7 @@ export async function GET(req: NextRequest) {
       ]);
 
     for (const error of [providerError, placementError, eventError, ledgerError]) if (error) throw error;
-    const providers = (Object.keys(AD_PROVIDERS) as AdProviderId[]).map((id) => {
+    const providers = (["monetag"] as AdProviderId[]).map((id) => {
       const meta = AD_PROVIDERS[id];
       const row = (providerRows ?? []).find((p: any) => p.slug === id);
       const placement = (placements ?? []).find((p: any) => p.provider_id === row?.id);
@@ -87,11 +86,7 @@ export async function GET(req: NextRequest) {
         id: r.id, title: r.reason, amount: Number(r.amount_points),
         status: r.status, createdAt: r.created_at,
       })),
-      formats: {
-        reward: validBlockId("reward", env.adsgramRewardBlockId),
-        interstitial: validBlockId("interstitial", env.adsgramInterstitialBlockId),
-        task: validBlockId("task", env.adsgramTaskBlockId),
-      },
+      formats: { rewardedInterstitial: true, rewardedPopup: true, inAppInterstitial: true },
       dailyTarget: DAILY_AD_TARGET,
       opportunities: DAILY_AD_OPPORTUNITIES,
       mission: missionProgress(todayCount),

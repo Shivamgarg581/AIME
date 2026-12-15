@@ -1,5 +1,5 @@
 /**
- * Monetag (second ad provider, zone 12495556) — rewarded interstitial,
+ * Monetag (sole ad provider, zone 12495556) — rewarded interstitial,
  * rewarded popup and in-app interstitial via //libtl.com/sdk.js
  * (data-zone=12495556, data-sdk=show_12495556).
  *
@@ -86,4 +86,29 @@ export function decideMonetagCallback(
   if (!UUID_RE.test(cb.userUuid) || !UUID_RE.test(cb.intentId))
     return { action: "ignore", reason: "invalid_ymid" };
   return { action: "credit", userUuid: cb.userUuid, intentId: cb.intentId };
+}
+
+/** 10 legitimate daily opportunities (voluntary; inventory permitting). */
+export const DAILY_AD_OPPORTUNITIES = [
+  { key: "navigation_break", label: "Home / navigation break", format: "inApp", count: 1 },
+  { key: "tap_energy_refill", label: "Tap & Earn energy refill", format: "reward", count: 2 },
+  { key: "tap_multiplier", label: "Tap & Earn multiplier", format: "reward", count: 1 },
+  { key: "watch_earn", label: "Watch & Earn", format: "reward", count: 3 },
+  { key: "game_completion", label: "Game completion break", format: "inApp", count: 1 },
+  { key: "game_bonus", label: "Optional game bonus", format: "reward", count: 1 },
+  { key: "sponsored_task", label: "Sponsored task", format: "popup", count: 1 },
+] as const;
+export const DAILY_AD_TARGET = DAILY_AD_OPPORTUNITIES.reduce((n, o) => n + o.count, 0); // 10
+export const AD_MISSION_MILESTONES = [1, 3, 5, 10] as const;
+export function missionProgress(todayRewarded: number) {
+  return AD_MISSION_MILESTONES.map((m) => ({
+    milestone: m, reached: todayRewarded >= m,
+    // Mission bonus points are NOT promised/credited until incentivized-
+    // traffic policy for mission bonuses is confirmed.
+    bonusPoints: 0,
+  }));
+}
+export const AD_INTENT_TTL_SECONDS = 15 * 60;
+export function intentExpired(createdAtMs: number, nowMs: number): boolean {
+  return nowMs - createdAtMs > AD_INTENT_TTL_SECONDS * 1000;
 }

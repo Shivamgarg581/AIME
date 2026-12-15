@@ -1,14 +1,13 @@
 import crypto from "node:crypto";
 import { env } from "../env";
-import { validBlockId } from "./adsgram";
 
 /**
- * Ad providers. AdsGram is primary; Monetag (zone 12495556) is the
- * second network, tried when AdsGram has no fill.
- * Rewards credit ONLY from verified server callbacks matched to a
- * pending ad intent (see src/lib/ads/adsgram.ts). No simulated rewards.
+ * Ad providers. Monetag (zone 12495556) is the sole ad network.
+ * Rewards credit ONLY from its verified server postback matched to a
+ * pending ad intent (see src/lib/ads/monetag.ts). No simulated rewards.
+ * direct_sponsor/offerwall remain generic HMAC postback slots only.
  */
-export type AdProviderId = "adsgram" | "monetag" | "direct_sponsor" | "offerwall";
+export type AdProviderId = "monetag" | "direct_sponsor" | "offerwall";
 export interface AdProvider {
   id: AdProviderId; name: string; configured: boolean;
   verifyPostback(p: { eventId: string; userId: string; rewardPoints: number; signature: string }): boolean;
@@ -21,13 +20,6 @@ function hmacVerifier(secret: string) {
   };
 }
 export const AD_PROVIDERS: Record<AdProviderId, AdProvider> = {
-  // AdsGram Reward URL is a GET with userid + our secret (no HMAC);
-  // verification lives in decideAdsgramCallback + pending-intent match.
-  adsgram: {
-    id: "adsgram", name: "AdsGram",
-    configured: Boolean(validBlockId("reward", env.adsgramRewardBlockId) && env.adsgramPostbackSecret),
-    verifyPostback: () => false,
-  },
   // Monetag postback (valued event + secret + pending-intent ymid);
   // verification lives in decideMonetagCallback.
   monetag: {

@@ -2,12 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useApi } from "@/components/ui";
-import { launchRewardedWithFallback, AdsgramTask } from "@/components/AdReward";
+import { launchRewardedWithFallback } from "@/components/AdReward";
 import { fmt, timeAgo, DesignerState } from "@/components/earn/designer";
 
 /**
- * Designer Rewarded Ad Center applied exactly. AdsGram first, Monetag
- * fallback on no-fill. Points credit ONLY via verified server callbacks
+ * Designer Rewarded Ad Center applied exactly. Monetag only:
+ * rewarded interstitial, popup fallback on no-fill. Points credit
+ * ONLY via the verified Monetag server postback
  * matched to a pending intent; never simulated.
  */
 export default function AdCenter() {
@@ -19,15 +20,14 @@ export default function AdCenter() {
   if (api.loading) return <DesignerState title="Rewarded Ad Center" message="Loading ads…" />;
   if (api.error) return <DesignerState title="Rewarded Ad Center" message={api.error} />;
 
-  const adsgram = (api.data.providers ?? []).find((p: any) => p.id === "adsgram");
   const monetag = (api.data.providers ?? []).find((p: any) => p.id === "monetag");
-  const anyProvider = adsgram?.available ? adsgram : monetag;
+  const anyProvider = monetag;
   const recent: any[] = api.data.recentRewards ?? [];
   const mission: any[] = api.data.mission ?? [];
   const capReached = api.data.remainingToday <= 0;
   const cooldownUntil = api.data.nextAvailableAt ? new Date(api.data.nextAvailableAt).getTime() : 0;
   const inCooldown = cooldownUntil > Date.now();
-  const watchDisabled = !(adsgram?.available || monetag?.available) || capReached || inCooldown;
+  const watchDisabled = !monetag?.available || capReached || inCooldown;
 
   const openAd = async (placementKey = "watch_earn") => {
     if (watchDisabled) return;
@@ -108,7 +108,7 @@ export default function AdCenter() {
               <span className="material-symbols-outlined text-brand-lime text-[22px]">smart_display</span>
             </div>
             <div>
-              <span className="font-label text-label-sm text-dark-on-surface-variant">SPONSORED · ADSGRAM + MONETAG</span>
+              <span className="font-label text-label-sm text-dark-on-surface-variant">SPONSORED · MONETAG</span>
               <h3 className="font-title text-title-md">Watch &amp; Earn</h3>
               <p className="font-label text-label-md text-brand-gold tabular-nums">
                 {anyProvider?.available ? `+${fmt(anyProvider.rewardPoints)} PTS · ${Math.max(0, anyProvider.dailyCap - anyProvider.todayCount)} left today` : "Ads coming soon"}
@@ -131,16 +131,6 @@ export default function AdCenter() {
           </div>
         </article>
 
-        {/* AdsGram sponsored task (native format) */}
-        {api.data.formats?.task && (
-          <article className="rounded-xl bg-dark-surface-container border border-dark-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
-            <div>
-              <span className="font-label text-label-sm text-dark-on-surface-variant">SPONSORED TASK · ADSGRAM</span>
-              <h3 className="font-title text-title-md">Complete a Sponsored Task</h3>
-            </div>
-            <AdsgramTask onReward={() => api.reload()} />
-          </article>
-        )}
       </section>
 
       <section className="flex flex-col gap-gutter-sm">
@@ -174,7 +164,7 @@ export default function AdCenter() {
         <div className="fixed inset-0 z-40 bg-dark-surface-container-lowest/95 flex items-center justify-center p-page-margin">
           <div className="w-full max-w-[358px] rounded-2xl bg-dark-surface-container border border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-md text-center">
             <span className="font-label text-label-sm text-brand-lime">SPONSORED PREVIEW</span>
-            <h2 className="font-headline text-headline-md">AdsGram Rewarded</h2>
+            <h2 className="font-headline text-headline-md">Monetag Rewarded</h2>
             <div className="rounded-xl bg-dark-surface-container-low border border-dark-outline-variant p-gutter-xl flex flex-col items-center gap-gutter-sm">
               <span className={`material-symbols-outlined text-[40px] ${modal.phase === "done" && modal.credited ? "text-success" : modal.phase === "error" ? "text-dark-error" : "text-dark-primary"}`}>
                 {modal.phase === "done" && modal.credited ? "check_circle" : modal.phase === "error" ? "error" : "smart_display"}
