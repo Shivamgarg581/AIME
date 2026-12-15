@@ -79,3 +79,5 @@ Deploy diagnostics
 
 SDK fix deploy
 Launch batch
+
+AdsGram live
