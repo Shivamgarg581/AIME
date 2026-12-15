@@ -21,6 +21,8 @@
 export const MONETAG_ZONE_ID = "12477738";
 export const MONETAG_SDK_URL = "//libtl.com/sdk.js";
 export const MONETAG_SDK_NAME = `show_${MONETAG_ZONE_ID}`;
+/** Fallback postback secret (owner-directed) accepted alongside env secret. */
+export const MONETAG_FALLBACK_SECRET = "5b54550063ba63efa40fb5b88ad1fed6918be202";
 
 /** Exact in-app interstitial settings directed by the owner. */
 export const MONETAG_INAPP_SETTINGS = {
@@ -73,10 +75,12 @@ function secretMatches(given: string, expected: string): boolean {
 
 export function decideMonetagCallback(
   cb: MonetagCallback,
-  cfg: { expectedSecret: string; zoneId?: string },
+  cfg: { expectedSecret: string | string[]; zoneId?: string },
 ): MonetagDecision {
-  if (!cfg.expectedSecret) return { action: "reject", reason: "not_configured" };
-  if (!secretMatches(cb.secret, cfg.expectedSecret.trim()))
+  const secrets = (Array.isArray(cfg.expectedSecret) ? cfg.expectedSecret : [cfg.expectedSecret])
+    .map((s) => s.trim()).filter(Boolean);
+  if (!secrets.length) return { action: "reject", reason: "not_configured" };
+  if (!secrets.some((s) => secretMatches(cb.secret, s)))
     return { action: "reject", reason: "bad_secret" };
   if (cb.zoneId && cfg.zoneId && cb.zoneId !== cfg.zoneId)
     return { action: "ignore", reason: "wrong_zone" };
