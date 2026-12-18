@@ -2,20 +2,21 @@
 
 Real, modular codebase for the AIME rewards & future airdrop ecosystem:
 Telegram Mini App + public website + advertiser portal + protected admin,
-backed by Supabase PostgreSQL. Points first; the reported **Mainnet token already exists**, but points are
-not tokens and claims/trading are not live. No guaranteed earnings, fake
-statistics or simulated ad rewards in production.
+backed by Supabase PostgreSQL. Points first; **$AIME exists on Solana
+Mainnet (mint `HRYqeRAeHUt6xKGBDxDwgUyCVHbLacyMU8v1RMzDR5y9`, supply
+1,000,000,000) with no liquidity or market price yet. Points are separate
+from the token; no guaranteed earnings, no fake statistics, no simulated
+ad rewards in production. Monetag is the sole ad provider.**
 
-Live: https://aimecrypto.vercel.app
-Mini App: https://t.me/OfficialAimeBot/app
-
-> Designer UI integrated exactly as provided (21 screens) and wired to
-> real functionality.
+> Designer note: no designer HTML files were found in the workspace when this
+> repo was built, so the Obsidian Dark identity from the existing AIME app
+> was preserved. Drop designer files in and restyle components to match —
+> functionality is separated from presentation.
 
 ## Stack
 Next.js 14 (App Router) · TypeScript · Tailwind CSS · Supabase (Postgres,
 RLS, RPCs) · Telegram Mini App SDK (via WebApp global) · zod · qrcode ·
-Vitest. Existing AIME mint is on Solana Mainnet; duplicate token creation is disabled.
+Vitest. Solana Mainnet (Token-2022); RPC defaults to mainnet-beta.
 
 ## Structure
 - `src/app/` — website (`/`), Mini App (`/app/*`), admin (`/admin/*`),
@@ -27,76 +28,21 @@ Vitest. Existing AIME mint is on Solana Mainnet; duplicate token creation is dis
 - `tests/` — Vitest unit tests for the pure logic
 - `docs/` — setup, Telegram, ads, deployment, feature report
 
-## Published Mainnet mint
-
-`HRYqeRAeHUt6xKGBDxDwgUyCVHbLacyMU8v1RMzDR5y9`
-
-Verify supply, authorities and balances independently on Solana Explorer. Tokenomics
-are an approved **planning allocation**, not an executed treasury transfer or
-on-chain vesting schedule. Public trading and claims are separate future milestones.
-
-## Security checklist before production
-
-- Set a nonempty `TELEGRAM_WEBHOOK_SECRET` in Vercel and configure the same secret
-  with Telegram `setWebhook`. The webhook deliberately returns 503 without it.
-- Configure `SESSION_SECRET`, `ADMIN_TELEGRAM_IDS`, Telegram credentials and Supabase.
-- Never send `/admin` login links into group chats; the bot now restricts them to
-  direct messages. Links should remain secret until used.
-- Review `/tokenomics` and `/transparency` as separate token and revenue policies.
-- Apply required DB migrations, test real reward postbacks and perform manual
-  wallet / Telegram login tests before promoting a deployment.
-- Reverify the deployed token on-chain. Never use the duplicate mint endpoint.
-
 ## Quick start (no credentials)
 ```bash
 npm install
-npm run dev
-npm test
+npm run dev        # website + Mini App UI; account features show honest setup states
+npm test           # unit tests
 npm run typecheck
 npm run build
+```
 
-AIME Monetag ads live
-AIME Monetag popup and in-app ads live
-AIME privacy and terms live
-AIME token deployment ready
-Admin sign-in link live
-Balance fix live
-Mint fix live
-Resume Tx2 live
-AIME token created on mainnet
-Marketing manager live
-Telegram login fix live
-Session cookie fix live
-Audit fixes live
-Telegram auth fix live
-Auth fix deploy retry
-Monetag secret rotated
-Monetag deploy retry
-Domain live aimecrypto.cyou
-Continue on Vercel
+## Go live (needs Shivam's credentials)
+1. Create Supabase project, run migrations + seed → `docs/SETUP.md`
+2. Create Telegram bot via @BotFather, set Mini App + webhook → `docs/TELEGRAM.md`
+3. Fill `.env.local` from `.env.example`
+4. Deploy on Vercel → `docs/DEPLOYMENT.md`
+5. Monetag (sole ad provider, zone 12477738) → `docs/ADS.md`
 
-Deploy diagnostics
-
-SDK fix deploy
-Launch batch
-
-AdsGram live
-
-AdsGram deploy retry
-
-Monetag second provider live
-
-
-Monetag sole provider live
-
-
-Monetag zone live
-
-
-Monetag audit live
-
-
-Secret fix live
-
-
-More ad placements live
+See `docs/FEATURE_REPORT.md` for exactly what is implemented+tested vs
+credential-required vs future phase.

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AD_PROVIDERS, AD_REWARD_POINTS, type AdProviderId } from "@/lib/ads/providers";
-import { parseMonetagCallback, decideMonetagCallback, MONETAG_FALLBACK_SECRET } from "@/lib/ads/monetag";
+import { parseMonetagCallback, decideMonetagCallback } from "@/lib/ads/monetag";
 import { adPostbackSchema } from "@/lib/validation";
 import { requireDb } from "@/lib/supabase-server";
 import { jsonError, handleError } from "@/lib/auth";
@@ -26,7 +26,8 @@ async function logAttempt(resultCode: string, userPrefix?: string, provider = "m
  */
 async function handleMonetagCallback(req: NextRequest) {
   const cb = parseMonetagCallback(req.nextUrl.searchParams);
-  const decision = decideMonetagCallback(cb, { expectedSecret: [env.monetagPostbackSecret, MONETAG_FALLBACK_SECRET], zoneId: env.monetagZoneId });
+  // Env-only postback secret; no hardcoded fallback secret in source.
+  const decision = decideMonetagCallback(cb, { expectedSecret: env.monetagPostbackSecret, zoneId: env.monetagZoneId });
   const log = (code: string) => logAttempt(code, cb.userUuid || undefined, "monetag", { reward_event_type: cb.rewardEventType || null });
   if (decision.action === "reject") {
     await log(decision.reason);

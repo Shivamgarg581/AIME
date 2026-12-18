@@ -1,6 +1,14 @@
 import Link from "next/link";
 import WebsiteShell from "@/components/WebsiteShell";
 import { BOT_URL } from "@/lib/public-data";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "How to Earn AIME Points — Tasks, Games, Ads & Referrals",
+  description:
+    "Ways to earn AIME Points in the Telegram Mini App: check-in, missions, 15 skill games, verified rewarded ads and referrals. Points are not cryptocurrency and no earning is guaranteed.",
+  path: "/earn-info",
+});
 
 /** Existing earn-info content restyled in the designer public-website system. */
 export default function EarnInfo() {

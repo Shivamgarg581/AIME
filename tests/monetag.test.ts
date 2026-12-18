@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import {
   MONETAG_ZONE_ID, MONETAG_INAPP_SETTINGS, buildYmid,
-  parseMonetagCallback, decideMonetagCallback, MONETAG_FALLBACK_SECRET,
+  parseMonetagCallback, decideMonetagCallback,
   DAILY_AD_TARGET, missionProgress, intentExpired,
   canShowAdPlacement, recordAdPlacement, emptyAdPlacementState, isAdFreePath, AD_PLACEMENT_CAPS,
 } from "@/lib/ads/monetag";
@@ -30,11 +30,12 @@ describe("Monetag zone 12477738 callback decision", () => {
     expect(decideMonetagCallback(cb(good), { expectedSecret: "" }))
       .toEqual({ action: "reject", reason: "not_configured" });
   });
-  it("accepts either env secret or fallback secret from array", () => {
-    const arr = { expectedSecret: ["env-secret", MONETAG_FALLBACK_SECRET], zoneId: MONETAG_ZONE_ID };
-    expect(decideMonetagCallback(cb(good.replace("s3cret-value", "env-secret")), arr).action).toBe("credit");
-    expect(decideMonetagCallback(cb(good.replace("s3cret-value", MONETAG_FALLBACK_SECRET)), arr).action).toBe("credit");
-    expect(decideMonetagCallback(cb(good.replace("s3cret-value", "other")), arr).action).toBe("reject");
+  it("postback secret is env-only: no hardcoded fallback secret in source", () => {
+    const { execSync } = require("node:child_process");
+    const hits = execSync("grep -rn MONETAG_FALLBACK src || true", { encoding: "utf8" });
+    expect(hits).toBe("");
+    const route = readFileSync("src/app/api/ads/postback/[provider]/route.ts", "utf8");
+    expect(route).toContain("expectedSecret: env.monetagPostbackSecret");
     expect(decideMonetagCallback(cb(good), { expectedSecret: ["", " "] }))
       .toEqual({ action: "reject", reason: "not_configured" });
   });

@@ -1,9 +1,15 @@
 import WebsiteShell from "@/components/WebsiteShell";
 
-export const metadata = { title: "Terms of Use — AIME" };
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Terms of Use — AIME",
+  description: "AIME terms: AIME Points are in-app points, not cryptocurrency; rewards depend on real settled revenue and no earning is guaranteed.",
+  path: "/terms",
+});
 
 const sections: [string, string][] = [
-  ["Points", "AIME Points are in-app points, not cryptocurrency, money, or a promise of future value. A future token or airdrop, if any, depends on real settled revenue, published rules, legal review and security readiness. Rewards come from real settled revenue, shared by points."],
+  ["Points", "AIME Points are in-app points, not cryptocurrency, money, or a promise of future value. The $AIME token exists on Solana Mainnet with no liquidity or market price yet; any airdrop distribution depends on real settled revenue, published rules, legal review and security readiness. Rewards come from real settled revenue, shared by points."],
   ["Fair use", "One account per person. Bots, emulators, fake referrals, artificial ad impressions or clicks, and any attempt to cheat tasks, games or rewards can lead to points removal and account bans."],
   ["Rewards", "Reward amounts, caps, cooldowns and eligibility rules can change. Rewards are funded only from actual settled revenue according to the published allocation."],
   ["Wallet", "If you save a wallet address, you are responsible for its accuracy. Never share your seed phrase or private keys with anyone, including AIME support."],

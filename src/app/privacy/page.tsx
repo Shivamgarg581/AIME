@@ -1,6 +1,12 @@
 import WebsiteShell from "@/components/WebsiteShell";
 
-export const metadata = { title: "Privacy Policy — AIME" };
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Privacy Policy — AIME",
+  description: "How AIME collects, uses and protects your data in the Telegram Mini App and on this website.",
+  path: "/privacy",
+});
 
 const sections: [string, string][] = [
   ["What we collect", "When you open the AIME Mini App, Telegram shares your Telegram user id, first name, username (if set), language and profile photo (if public). We also store your AIME activity: points balance and ledger, tasks, games, referrals, streaks, ad events, wallet address you choose to save, and support messages you send."],

@@ -15,9 +15,15 @@ export const env = {
   offerwallPostbackSecret: process.env.OFFERWALL_POSTBACK_SECRET ?? "",
   /** Dev-only simulated ad reward. MUST stay false in production. */
   devMockAds: process.env.AIME_DEV_MOCK_ADS === "true" && process.env.NODE_ENV !== "production",
-  solanaRpcUrl: process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.devnet.solana.com",
+  // $AIME is live on Solana Mainnet; never default to devnet.
+  solanaRpcUrl: process.env.NEXT_PUBLIC_SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com",
   appUrl: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
 };
+/** Cluster from RPC URL: only an explicit devnet/testnet URL is non-mainnet,
+ *  so custom mainnet RPCs (Helius/QuickNode/…) are not misreported as devnet. */
+export function solanaClusterForUrl(url: string): "mainnet-beta" | "devnet" {
+  return /devnet|testnet/i.test(url) ? "devnet" : "mainnet-beta";
+}
 export function integrationStatus() {
   return {
     supabase: Boolean(env.supabaseUrl && env.supabaseServiceRoleKey),
@@ -25,6 +31,6 @@ export function integrationStatus() {
     session: Boolean(env.sessionSecret),
     monetag: Boolean(env.monetagZoneId && env.monetagPostbackSecret),
     devMockAds: env.devMockAds,
-    solanaCluster: env.solanaRpcUrl.includes("mainnet") ? "mainnet-beta" as const : "devnet" as const,
+    solanaCluster: solanaClusterForUrl(env.solanaRpcUrl),
   };
 }

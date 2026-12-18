@@ -1,5 +1,13 @@
 import WebsiteShell from "@/components/WebsiteShell";
 import { getPublicData } from "@/lib/public-data";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "AIME Transparency — Revenue, Reserve & Season Status",
+  description:
+    "How AIME allocates real settled revenue, the community reward reserve and season status. $AIME has no liquidity or market price yet, AIME Points are separate from the token, and no earning is guaranteed.",
+  path: "/transparency",
+});
 
 export const dynamic = "force-dynamic";
 

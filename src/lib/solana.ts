@@ -8,7 +8,7 @@
  * an ownership challenge moves no funds and is not a transaction.
  */
 
-export const SOLANA_DEVNET_NOTE =
+export const SOLANA_MAINNET_NOTE =
   "$AIME exists on Solana mainnet with no liquidity yet. Wallet linking only records your address for a possible future distribution.";
 
 const BASE58_ALPHABET =

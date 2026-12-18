@@ -3,12 +3,14 @@ import Link from "next/link";
 import WebsiteShell from "@/components/WebsiteShell";
 import { APPROVED_TOKENOMICS, AIME_MINT, AIME_TOTAL_SUPPLY } from "@/lib/tokenomics";
 import { BOT_URL, CHANNEL_URL } from "@/lib/public-data";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "AIME Whitepaper — Telegram Rewards & Solana Ecosystem",
   description:
-    "Official AIME whitepaper: points system, $AIME token (Token-2022 on Solana), tokenomics, revenue model, roadmap and risks. Points are separate from the token; no earning is guaranteed.",
-};
+    "Official AIME whitepaper: AIME Points, the $AIME token (1,000,000,000 supply, Token-2022 on Solana Mainnet), 50/20/10/10/5/5 tokenomics, revenue model, roadmap and risks. Points are separate from the token, there is no liquidity or market price yet, and no earning is guaranteed.",
+  path: "/whitepaper",
+});
 
 /** Public whitepaper / documentation. Honest zero-state wording:
  *  no liquidity, no trading, no guaranteed earnings. */
@@ -65,7 +67,7 @@ export default function Whitepaper() {
           <p className={body}>
             AIME Points are off-chain activity points earned inside the Mini App through daily
             check-in, Tap &amp; Earn, games, tasks, verified rewarded ads and genuine referrals.
-            Points have no guaranteed monetary value and are not cryptocurrency.
+            Points have no guaranteed monetary value, no conversion ratio to $AIME, and are not cryptocurrency.
           </p>
           <ul className={`${body} list-disc pl-5 flex flex-col gap-1`}>
             <li>Rewarded ads credit points only after the ad network verifies completion on our server (valued events only), with cooldowns and daily caps.</li>

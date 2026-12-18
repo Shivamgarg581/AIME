@@ -3,6 +3,7 @@ import { requireAdmin, handleAuthError } from "@/lib/auth";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { fundingProgress, sumEstimatedUsd } from "@/lib/ads/revenue";
 import { AIME_TOKEN, aimeFundingAddress } from "@/lib/token-config";
+import { AIME_MINT } from "@/lib/tokenomics";
 export const dynamic = "force-dynamic";
 
 /**
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
  * Standard: Token-2022, Metadata Pointer + native
  * Token Metadata only (owner approved switch 12 Dec 2026; broadcast and
  * final supply approved by owner Phantom signing 13 Dec 2026). Token DEPLOYED
- * on mainnet; mint from NEXT_PUBLIC_AIME_MINT_ADDRESS.
+ * on mainnet; mint is the known official mint (env may override for display).
  */
 export async function GET() {
   try {
@@ -42,8 +43,8 @@ export async function GET() {
 
     return NextResponse.json({
       ok: true,
-      deployed: Boolean(process.env.NEXT_PUBLIC_AIME_MINT_ADDRESS),
-      mintAddress: process.env.NEXT_PUBLIC_AIME_MINT_ADDRESS || null,
+      deployed: true,
+      mintAddress: process.env.NEXT_PUBLIC_AIME_MINT_ADDRESS || AIME_MINT,
       network: "mainnet-beta",
       ownerAddress: aimeFundingAddress(),
       config: {
@@ -52,7 +53,7 @@ export async function GET() {
         extensionsEnabled: [...AIME_TOKEN.extensionsEnabled],
         extensionsDisabled: [...AIME_TOKEN.extensionsDisabled],
         proposedSupply: AIME_TOKEN.proposedSupply, decimals: AIME_TOKEN.decimals,
-        supplyApproved: Boolean(process.env.NEXT_PUBLIC_AIME_MINT_ADDRESS),
+        supplyApproved: true,
         metadataUri: AIME_TOKEN.metadataUri,
         image: AIME_TOKEN.image,
         externalUrl: AIME_TOKEN.externalUrl,
@@ -64,7 +65,7 @@ export async function GET() {
         ...AIME_TOKEN.costLamports,
         recommendedFunding: AIME_TOKEN.fundingTargetLamports,
       },
-      sponsorship: { connected: false, feePayerSeparated: true, campaignClosed: Boolean(process.env.NEXT_PUBLIC_AIME_MINT_ADDRESS) },
+      sponsorship: { connected: false, feePayerSeparated: true, campaignClosed: true },
       funding,
       compatibility: [
         "Phantom — supported (name/logo from native metadata)",

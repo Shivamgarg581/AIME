@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import "./globals.css";
-export const metadata: Metadata = { title: "AIME — Rewards & Airdrop Ecosystem", description: "Earn AIME Points from tasks, games and referrals. Points are separate from the $AIME token. Rewards depend on real settled revenue — no earning is guaranteed." };
+import { HOME_METADATA } from "@/lib/seo";
+
+/** Site-wide default SEO (canonical/OG/Twitter); public pages override via pageMetadata(). */
+export const metadata: Metadata = HOME_METADATA;
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className="dark">

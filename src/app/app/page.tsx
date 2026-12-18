@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SetupNotice, postJson } from "@/components/ui";
 import { AdBanner } from "@/components/AdReward";
+import AdvancedHub from "@/components/AdvancedHub";
 
 /**
  * Designer home dashboard (aime_home_dashboard.html) applied exactly:
@@ -232,6 +233,8 @@ export default function Home() {
         <span className="material-symbols-outlined text-[18px]">chevron_right</span>
       </div>
     </Link>
+
+    <AdvancedHub points={points} />
 
     {/* Recommended Tasks */}
     <section className="flex flex-col gap-gutter-md">
